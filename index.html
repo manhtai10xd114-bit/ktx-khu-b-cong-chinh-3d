@@ -259,7 +259,7 @@ void main(){vUV=P[gl_VertexID]*0.5+0.5;gl_Position=vec4(P[gl_VertexID],0.9999,1.
 precision highp float;
 in vec2 vUV; uniform mat4 uInvVP; uniform vec3 uCamPos; uniform vec3 uSunDir;
 uniform vec3 uSkyTop; uniform vec3 uSkyHor; uniform vec3 uSunCol; uniform float uExp;
-uniform float uTime; uniform float uNight;
+  uniform float uTime; uniform float uNight; uniform float uCloudCov; uniform float uRain;
 out vec4 oCol;
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -269,31 +269,38 @@ void main(){
   vec4 wp=uInvVP*vec4(vUV*2.0-1.0,1.0,1.0);
   vec3 dir=normalize(wp.xyz/wp.w-uCamPos);
   float h=clamp(dir.z,0.0,1.0);
-  vec3 col=mix(uSkyHor,uSkyTop,pow(h,0.48));
+  vec3 skyT=mix(uSkyTop, mix(vec3(0.24,0.30,0.38), vec3(0.05,0.07,0.12), uNight), uRain*0.78);
+  vec3 skyH=mix(uSkyHor, mix(vec3(0.46,0.52,0.58), vec3(0.10,0.13,0.19), uNight), uRain*0.72);
+  vec3 col=mix(skyH,skyT,pow(h,0.48));
   vec3 sD=normalize(uSunDir);
   float sd=max(dot(dir,sD),0.0);
-  col+=uSunCol*pow(sd,12.0)*0.22 + uSunCol*pow(sd,180.0)*0.95 + uSunCol*pow(sd,1200.0)*3.2;
-  // Photorealistic Saigon tropical cumulus clouds drifting gently across sky dome
-  if(dir.z>0.03){
-    vec2 cuv=dir.xy/(dir.z+0.14)*1.65 + vec2(uTime*0.008, uTime*0.003);
+  float sunVis=1.0-uRain*0.85-(uCloudCov-0.38)*0.55;
+  col+=(uSunCol*pow(sd,12.0)*0.22 + uSunCol*pow(sd,180.0)*0.95 + uSunCol*pow(sd,1200.0)*3.2)*clamp(sunVis,0.08,1.0);
+  // Photorealistic Saigon tropical cumulus / rain clouds drifting dynamically across sky dome
+  if(dir.z>0.02){
+    float spd=mix(0.008, 0.022, uRain);
+    vec2 cuv=dir.xy/(dir.z+0.14)*1.65 + vec2(uTime*spd, uTime*spd*0.4);
     float c1=fbm(cuv);
-    float c2=fbm(cuv*2.3 - vec2(uTime*0.012,0.0));
-    float cl=smoothstep(0.46, 0.78, c1*0.72+c2*0.28) * smoothstep(0.03, 0.24, dir.z);
-    float sunLit=smoothstep(0.38, 0.76, fbm(cuv - sD.xy*0.16));
-    vec3 cDark=mix(uSkyTop*0.82, vec3(0.08,0.12,0.20), uNight);
-    vec3 cBright=mix(vec3(1.04,1.02,0.98)*mix(vec3(1.0),uSunCol,0.35), vec3(0.16,0.22,0.34), uNight);
-    vec3 cCol=mix(cDark, cBright, 0.42+0.58*sunLit) + uSunCol*pow(sd,10.0)*0.25*(1.0-uNight);
-    col=mix(col, cCol, cl*mix(0.78, 0.30, uNight));
+    float c2=fbm(cuv*2.3 - vec2(uTime*spd*1.4,0.0));
+    float lo=mix(0.50, 0.22, uCloudCov), hi=mix(0.80, 0.58, uCloudCov);
+    float cl=smoothstep(lo, hi, c1*0.72+c2*0.28) * smoothstep(0.02, 0.20, dir.z);
+    float sunLit=smoothstep(0.36, 0.76, fbm(cuv - sD.xy*0.16));
+    vec3 cDarkDay=mix(uSkyTop*0.82, vec3(0.26,0.31,0.38), uRain*0.85+max(0.0,uCloudCov-0.5)*0.5);
+    vec3 cBrightDay=mix(vec3(1.04,1.02,0.98)*mix(vec3(1.0),uSunCol,0.35), vec3(0.54,0.59,0.66), uRain*0.82);
+    vec3 cDark=mix(cDarkDay, vec3(0.07,0.10,0.17), uNight);
+    vec3 cBright=mix(cBrightDay, vec3(0.16,0.21,0.32), uNight);
+    vec3 cCol=mix(cDark, cBright, 0.38+0.62*sunLit) + uSunCol*pow(sd,10.0)*0.25*(1.0-uNight)*(1.0-uRain);
+    col=mix(col, cCol, cl*mix(mix(0.78,0.95,uRain), 0.35, uNight));
   }
-  // Subtle crisp night stars when in LED Night mode
-  if(uNight>0.5 && dir.z>0.08){
+  // Subtle crisp night stars when clear in LED Night mode
+  if(uNight>0.5 && uRain<0.3 && dir.z>0.08){
     vec2 suv=floor(dir.xy/(dir.z+0.25)*140.0);
     float st=smoothstep(0.992, 0.999, h21(suv));
-    col+=vec3(0.85,0.92,1.0)*st*smoothstep(0.08,0.35,dir.z)*1.2;
+    col+=vec3(0.85,0.92,1.0)*st*smoothstep(0.08,0.35,dir.z)*1.2*(1.0-uCloudCov*0.7);
   }
   oCol=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
 }`);
-const SU={invVP:gl.getUniformLocation(skyProg,"uInvVP"),camPos:gl.getUniformLocation(skyProg,"uCamPos"),sunDir:gl.getUniformLocation(skyProg,"uSunDir"),skyTop:gl.getUniformLocation(skyProg,"uSkyTop"),skyHor:gl.getUniformLocation(skyProg,"uSkyHor"),sunCol:gl.getUniformLocation(skyProg,"uSunCol"),exp:gl.getUniformLocation(skyProg,"uExp"),time:gl.getUniformLocation(skyProg,"uTime"),night:gl.getUniformLocation(skyProg,"uNight")};
+const SU={invVP:gl.getUniformLocation(skyProg,"uInvVP"),camPos:gl.getUniformLocation(skyProg,"uCamPos"),sunDir:gl.getUniformLocation(skyProg,"uSunDir"),skyTop:gl.getUniformLocation(skyProg,"uSkyTop"),skyHor:gl.getUniformLocation(skyProg,"uSkyHor"),sunCol:gl.getUniformLocation(skyProg,"uSunCol"),exp:gl.getUniformLocation(skyProg,"uExp"),time:gl.getUniformLocation(skyProg,"uTime"),night:gl.getUniformLocation(skyProg,"uNight"),cloudCov:gl.getUniformLocation(skyProg,"uCloudCov"),rain:gl.getUniformLocation(skyProg,"uRain")};
 
 const shProg = linkProg(
 `#version 300 es
@@ -320,12 +327,12 @@ gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBU
    0  = Generic Concrete / Plaster / Masonry
    1  = Artificial Turf (mowing stripes)
    2  = Red Tartan Track (EPDM)
-   3  = Terrazzo / Brick Sidewalk
-   4  = Asphalt Road
+   3  = Terrazzo / Brick Sidewalk (wet puddle reflections when raining!)
+   4  = Asphalt Road (wet mirror puddles & rain ripples when raining!)
    5  = White See-through Net
    6  = Painted Steel / Metal / Vehicles / Blue Gate Canopy
    7  = Lush Foliage / Grass / Shrubs
-   8  = Crisp Markings & Emissive Lamps
+   8  = Crisp Markings & Emissive Lamps / Vehicle Lights
    9  = Emissive Signage Atlas (LED / EV Signs)
   10  = Diffuse/Lit Signage Atlas (Gate Granite Wall / Monuments / WC)
   11  = Blue Acrylic Sports Court
@@ -334,6 +341,7 @@ gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBU
   14  = Dormitory High-Rise Facade (12–16F rhythmic balcony/window grid + warm night window lights!)
   15  = Hồ Bán Nguyệt Water Surface (animated ripples, Fresnel sky reflection, night LED fountain glow)
   16  = Fountain Water Plumes (sparkling animated mist jets + multicolored night LED illumination)
+  17  = 3D Animated Rain Streaks (silvery sunlit / lamp-lit raindrops)
 */
 const mainProg = linkProg(
 `#version 300 es
@@ -350,7 +358,7 @@ in vec3 vW; in vec3 vN; in vec3 vCol; in float vMat; in vec2 vUV; in vec4 vLP;
 uniform sampler2D uShadowMap; uniform sampler2D uAtlas;
 uniform vec3 uCutMax; uniform vec3 uCamPos;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyTop; uniform vec3 uSkyHor;
-uniform float uNight; uniform float uExp; uniform float uTime; uniform float uShInv;
+uniform float uNight; uniform float uExp; uniform float uTime; uniform float uShInv; uniform float uRain;
 out vec4 oCol;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -360,6 +368,14 @@ float fbm3(vec2 p){return noise(p)*0.55 + noise(p*2.13+3.1)*0.30 + noise(p*4.41+
 float aaBox(float x, float a, float b){
   float w=max(fwidth(x)*0.85, 0.004);
   return smoothstep(a-w, a+w, x) * (1.0 - smoothstep(b-w, b+w, x));
+}
+// Expanding raindrop ripples on wet surfaces & Hồ Bán Nguyệt
+float rainRipples(vec2 p, float t){
+  vec2 cell=floor(p*0.75), f=fract(p*0.75)-0.5;
+  float ph=fract(t*1.6 + hash(cell)*6.28);
+  float r=length(f);
+  float ring=smoothstep(0.06, 0.0, abs(r - ph*0.46))*(1.0-ph);
+  return ring;
 }
 // 16-tap rotated Vogel-disk soft PCF shadows on 4K depth map
 float calcSh(vec4 lp,vec3 N,vec3 L){
@@ -394,20 +410,20 @@ void main(){
   if(mid==0.0){
     // Crisp architectural concrete / stucco with subtle micro-grain & contact weathering
     float gr=fbm3(vW.xy*1.6 + vW.z*1.4);
-    alb*=(0.93+0.13*gr);
+    alb*=(0.93+0.13*gr)*(1.0-uRain*0.10);
     ao*=mix(0.84, 1.0, smoothstep(0.15, 1.6, vW.z));
-    rough=0.62;
+    rough=mix(0.62, 0.36, uRain);
   } else if(mid==5.0){
     vec2 g=abs(fract(vec2(vW.x+vW.y,vW.z)*8.5)-0.5);
     if(max(smoothstep(0.39,0.46,g.x),smoothstep(0.39,0.46,g.y))<0.25) discard;
   } else if(mid==1.0){
     float stripe=smoothstep(0.47,0.53,fract(vW.x/5.0));
     float blade=fbm3(vW.xy*9.0);
-    alb*=mix(0.90,1.08,stripe)*(0.88+0.22*blade); rough=0.84;
+    alb*=mix(0.90,1.08,stripe)*(0.88+0.22*blade)*(1.0-uRain*0.12); rough=mix(0.84,0.48,uRain);
   } else if(mid==2.0){
-    alb*=(0.90+0.18*fbm3(vW.xy*14.0)); rough=0.56;
+    alb*=(0.90+0.18*fbm3(vW.xy*14.0))*(1.0-uRain*0.14); rough=mix(0.56,0.22,uRain); reflMix=uRain*0.28;
   } else if(mid==3.0){
-    // High-definition Terrazzo / Granite plaza paving with anti-aliased grout lines & mineral speckle
+    // High-definition Terrazzo / Granite plaza paving + wet rain puddles when uRain > 0!
     vec2 tl=fract(vW.xy/0.90);
     vec2 fw=max(fwidth(vW.xy/0.90), vec2(0.008));
     float gx=smoothstep(0.025, 0.025+fw.x*1.5, min(tl.x, 1.0-tl.x));
@@ -416,14 +432,30 @@ void main(){
     float specGrain=0.96+0.08*noise(vW.xy*18.0);
     alb=mix(alb*0.72, alb*tileVar*specGrain, gx*gy);
     rough=mix(0.75, 0.42, gx*gy);
+    if(uRain>0.02){
+      float pud=smoothstep(0.44, 0.72, fbm3(vW.xy*0.14))*uRain;
+      float rip=rainRipples(vW.xy, uTime)*pud;
+      alb*=mix(1.0, 0.72, uRain*0.5+pud*0.5);
+      rough=mix(rough, 0.07, pud);
+      reflMix=mix(uRain*0.16, 0.62, pud);
+      N=normalize(N+vec3(rip*0.08, -rip*0.08, 0.0));
+    }
   } else if(mid==4.0){
-    // Photorealistic aggregate asphalt with subtle tire lanes & crisp granular micro-relief
+    // Photorealistic aggregate asphalt + mirror-slick rain puddles when raining!
     float agg=fbm3(vW.xy*4.2);
     float fine=noise(vW.xy*24.0);
     float laneWear=0.95+0.08*sin(vW.x*0.65)*cos(vW.y*0.04);
     alb*=(0.84+0.20*agg+0.08*fine)*laneWear;
     N=normalize(N + vec3((fine-0.5)*0.05, (agg-0.5)*0.05, 0.0));
     rough=mix(0.74, 0.56, agg);
+    if(uRain>0.02){
+      float pud=smoothstep(0.40, 0.70, fbm3(vW.xy*0.16))*uRain;
+      float rip=rainRipples(vW.xy, uTime)*pud;
+      alb*=mix(1.0, 0.56, uRain*0.6+pud*0.4);
+      rough=mix(rough, 0.05, uRain*0.45+pud*0.55);
+      reflMix=mix(uRain*0.24, 0.72, pud);
+      N=normalize(mix(N, vec3(rip*0.10, -rip*0.10, 1.0), pud));
+    }
   } else if(mid==6.0){
     // Brushed architectural aluminum / painted steel / car clearcoat
     metal=0.72; rough=0.22; reflMix=0.24;
@@ -435,11 +467,12 @@ void main(){
     N=normalize(N + leafBump);
     vec3 warmLeaf=alb*vec3(1.16,1.14,0.88);
     vec3 coolLeaf=alb*vec3(0.56,0.74,0.62);
-    alb=mix(coolLeaf, warmLeaf, clamp(f1*0.85+0.15*f2, 0.0, 1.0));
-    rough=0.80;
+    alb=mix(coolLeaf, warmLeaf, clamp(f1*0.85+0.15*f2, 0.0, 1.0))*(1.0-uRain*0.10);
+    rough=mix(0.80, 0.42, uRain);
   } else if(mid==8.0){
     rough=0.24;
     if(vW.z>3.0) emis=mix(0.65, 4.2, uNight);
+    else if(vW.z>0.35) emis=mix(0.55, 3.2, uNight); // Vehicle headlights, taillights & lake LED rims!
     else emis=mix(0.05, 0.9, uNight);
   } else if(mid==9.0){
     alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.95, 2.5, uNight); rough=0.20;
@@ -447,16 +480,16 @@ void main(){
     alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.18, 1.25, uNight); rough=0.34;
   } else if(mid==11.0){
     float gr=fbm3(vW.xy*11.0);
-    alb*=(0.93+0.13*gr); rough=0.46;
+    alb*=(0.93+0.13*gr)*(1.0-uRain*0.14); rough=mix(0.46, 0.16, uRain); reflMix=uRain*0.32;
   } else if(mid==12.0){
     // Ultra-detailed real KTX Khu B mottled grass & sandy soccer field matching flycam photo
     float n1=fbm3(vW.xy*0.042), n2=fbm3(vW.xy*0.16+3.7), n3=noise(vW.xy*2.4);
     float sandPatch=smoothstep(0.35, 0.72, n1*0.64+n2*0.36 + smoothstep(22.0,-58.0,vW.y)*0.22);
     vec3 grassC=mix(vec3(0.18,0.38,0.11), vec3(0.30,0.52,0.16), n2)*(0.84+0.26*n3);
     vec3 sandC=mix(vec3(0.68,0.60,0.45), vec3(0.82,0.75,0.60), n3);
-    alb=mix(grassC, sandC, sandPatch);
+    alb=mix(grassC, sandC, sandPatch)*(1.0-uRain*0.18);
     N=normalize(N+vec3((n3-0.5)*0.12,(n2-0.5)*0.10,0.0));
-    rough=0.88;
+    rough=mix(0.88, 0.45, uRain);
   } else if(mid==13.0){
     // High-definition 2-story commercial podium: aluminum storefront mullions + sky-reflective glass + warm shops
     if(abs(N.z)<0.4){
@@ -468,9 +501,9 @@ void main(){
       float frame=clamp(mullX+mullZ, 0.0, 1.0)*glassM;
       vec3 gDay=mix(vec3(0.08,0.15,0.22), uSkyHor*0.65, 0.42);
       vec3 gNight=vec3(1.0,0.86,0.56);
-      alb=mix(alb*(0.92+0.12*noise(vW.xy*2.0)), mix(gDay, gNight, uNight*0.82), glassM*(1.0-frame));
+      alb=mix(alb*(0.92+0.12*noise(vW.xy*2.0)), mix(gDay, gNight, max(uNight*0.82, uRain*0.35)), glassM*(1.0-frame));
       alb=mix(alb, vec3(0.24,0.28,0.34), frame);
-      emis=glassM*(1.0-frame)*uNight*1.15;
+      emis=glassM*(1.0-frame)*max(uNight*1.15, uRain*0.38);
       rough=mix(0.54, 0.10, glassM*(1.0-frame));
       reflMix=glassM*(1.0-frame)*0.55;
     }
@@ -482,11 +515,9 @@ void main(){
       float cellU=u/3.4, cellZ=(vW.z-6.5)/3.15;
       float colI=floor(cellU), flI=floor(cellZ);
       float fx=fract(cellU), fz=fract(cellZ);
-      // Structural pilasters & floor slab cornice with underside shadow
       float slab=aaBox(fz, 0.0, 0.13);
       float slabAO=1.0 - aaBox(fz, 0.84, 0.99)*0.34;
       float pilaster=1.0 - aaBox(fx, 0.11, 0.89);
-      // Recessed balcony cavity + reflective sliding glass doors + metallic balustrade railing!
       float recess=aaBox(fx, 0.13, 0.87) * aaBox(fz, 0.14, 0.86);
       float railTop=aaBox(fz, 0.42, 0.47) * aaBox(fx, 0.13, 0.87);
       float railBars=aaBox(fract(fx*10.0), 0.36, 0.64) * aaBox(fz, 0.14, 0.44) * aaBox(fx, 0.14, 0.86);
@@ -496,41 +527,39 @@ void main(){
       float lit=step(0.40, rnd);
       float curtain=0.72+0.28*step(0.55, fract(rnd*7.3));
 
-      // Plaster micro-texture + vertical weathering gradient
       vec3 wallC=alb*(0.94+0.10*noise(vec2(u*1.8, vW.z*1.6)))*slabAO;
       vec3 darkAlcove=wallC*0.36;
       vec3 glassDay=mix(vec3(0.11,0.18,0.26)*curtain, mix(uSkyHor,uSkyTop,0.45)*0.72, 0.38);
       vec3 glassNight=mix(vec3(0.07,0.10,0.16), vec3(1.0,0.85,0.52), lit);
 
       vec3 c=mix(wallC, darkAlcove, recess*0.85);
-      c=mix(c, mix(glassDay, glassNight, uNight), glassArea*(1.0-winMull));
+      c=mix(c, mix(glassDay, glassNight, max(uNight, uRain*0.35)), glassArea*(1.0-winMull));
       c=mix(c, vec3(0.84,0.88,0.92), winMull*0.85);
-      // Crisp light concrete floor slab band & metallic balcony handrail
       c=mix(c, mix(alb*1.08, vec3(0.92,0.94,0.96), 0.35), slab);
       c=mix(c, vec3(0.76,0.80,0.85), clamp(railTop+railBars*0.75, 0.0, 1.0));
       c*=mix(1.0, 0.94, pilaster*0.25);
 
       alb=c;
-      emis=glassArea*(1.0-winMull)*lit*uNight*1.65;
+      emis=glassArea*(1.0-winMull)*lit*max(uNight*1.65, uRain*0.42);
       rough=mix(0.64, 0.09, glassArea*(1.0-winMull));
       reflMix=glassArea*(1.0-winMull)*0.52;
-      // Subtle architectural normal bevel on slab ledges for crisp sunlight catch
       if(slab>0.5) N=normalize(N+vec3(0.0,0.0,0.22));
     }
     ao*=mix(0.76, 1.0, smoothstep(6.5, 11.5, vW.z));
   } else if(mid==15.0){
-    // ULTRA-HD Hồ Bán Nguyệt — 4-octave animated waves, razor-sharp sun sparkles, depth tint & night LED reflections!
+    // ULTRA-HD Hồ Bán Nguyệt — 4-octave animated waves + raindrop impact rings + night LED reflections!
     float rC=length(vW.xy-vec2(0.0,303.0));
     float dF=length(vW.xy-vec2(0.0,318.4));
     float w1=sin(vW.x*0.95+uTime*2.1)*cos(vW.y*0.85-uTime*1.6);
     float w2=sin(vW.x*2.4-vW.y*1.9+uTime*3.2)*0.45;
     float w3=sin(dF*2.4-uTime*4.8)*0.65*smoothstep(28.0, 2.0, dF);
     float w4=cos(vW.x*4.8+vW.y*4.3-uTime*4.1)*0.22;
-    N=normalize(vec3((w1+w2+w3+w4)*0.042, (cos(vW.y*1.1+uTime*1.9)+w2-w4)*0.042, 1.0));
+    float rip=rainRipples(vW.xy*1.2, uTime)*uRain;
+    N=normalize(vec3((w1+w2+w3+w4)*0.042+rip*0.14, (cos(vW.y*1.1+uTime*1.9)+w2-w4)*0.042-rip*0.14, 1.0));
     float fres=pow(1.0-max(dot(N,V),0.0), 3.2);
     vec3 deepW=vec3(0.03,0.28,0.48), shalW=vec3(0.08,0.62,0.76);
     vec3 baseW=mix(shalW, deepW, smoothstep(4.0, 32.0, rC));
-    float foam=smoothstep(0.72, 0.98, sin(dF*2.6-uTime*5.0))*smoothstep(22.0, 2.0, dF)*0.42;
+    float foam=smoothstep(0.72, 0.98, sin(dF*2.6-uTime*5.0))*smoothstep(22.0, 2.0, dF)*0.42 + rip*0.25;
     vec3 skyRefl=mix(uSkyHor, uSkyTop, 0.58);
     alb=mix(baseW, skyRefl, clamp(0.20+fres*0.68, 0.0, 0.85)) + vec3(foam);
     metal=0.45; rough=0.05; reflMix=0.72;
@@ -547,6 +576,10 @@ void main(){
     vec3 nightMist=mix(vec3(0.18,0.88,1.0), vec3(1.0,0.52,0.88), 0.5+0.5*sin(vW.x*0.18+uTime*1.4));
     alb=mix(dayMist, nightMist, uNight*0.65)*shM;
     emis=mix(0.38, 2.4, uNight)*shM; rough=0.12;
+  } else if(mid==17.0){
+    // Silvery 3D raindrop streaks
+    alb=mix(vec3(0.76,0.86,0.96), vec3(0.55,0.72,0.95), uNight);
+    emis=mix(0.35, 0.85, uNight); rough=0.10;
   }
 
   // Physically-Based Architectural Daylight + Sky Bounce + Crisp Sun Specular
@@ -554,21 +587,23 @@ void main(){
   float sh=(ndl>0.0)?calcSh(vLP,N,L):0.0;
   float hemi=0.5+0.5*N.z;
   vec3 bounceCol=mix(vec3(0.32,0.30,0.26), vec3(0.06,0.08,0.12), uNight);
-  vec3 amb=mix(bounceCol*0.58, mix(uSkyHor*0.56, uSkyTop*0.84, hemi), clamp(hemi*0.85+0.15,0.0,1.0))*ao;
-  vec3 sunL=uSunCol*mix(2.35, 0.24, uNight);
+  vec3 skyTopEff=mix(uSkyTop, vec3(0.36,0.42,0.50), uRain*0.72*(1.0-uNight));
+  vec3 skyHorEff=mix(uSkyHor, vec3(0.52,0.58,0.64), uRain*0.68*(1.0-uNight));
+  vec3 amb=mix(bounceCol*0.58, mix(skyHorEff*0.56, skyTopEff*0.84, hemi), clamp(hemi*0.85+0.15,0.0,1.0))*ao;
+  vec3 sunL=uSunCol*mix(2.35, 0.24, uNight)*mix(1.0, 0.36, uRain);
   vec3 col=alb*(amb + sunL*ndl*sh/3.14159);
 
-  // Crisp GGX-inspired specular + Fresnel environment sky reflection on glass, metal & water
+  // Crisp GGX-inspired specular + Fresnel environment sky reflection on glass, metal, water & wet roads
   vec3 H=normalize(L+V);
   float shin=mix(14.0, 260.0, pow(1.0-rough, 1.8));
-  float spec=pow(max(dot(N,H),0.0), shin)*(0.06+metal*0.55+(1.0-rough)*0.22)*sh;
+  float spec=pow(max(dot(N,H),0.0), shin)*(0.06+metal*0.55+(1.0-rough)*0.22)*mix(sh, 0.45, uRain*0.5);
   col+=uSunCol*spec;
   if(reflMix>0.01){
     vec3 R=reflect(-V, N);
     float rh=clamp(R.z, 0.0, 1.0);
-    vec3 envR=mix(uSkyHor, uSkyTop, pow(rh, 0.5));
+    vec3 envR=mix(skyHorEff, skyTopEff, pow(rh, 0.5));
     float fr=pow(1.0-max(dot(N,V),0.0), 4.0);
-    col=mix(col, envR, clamp(reflMix*(0.18+0.72*fr), 0.0, 0.72));
+    col=mix(col, envR, clamp(reflMix*(0.18+0.72*fr), 0.0, 0.75));
   }
 
   if(uNight>0.5){
@@ -582,15 +617,16 @@ void main(){
   }
   col += alb*emis;
 
-  // Crisp atmospheric aerial perspective (starts far back so foreground stays razor-sharp!)
+  // Crisp atmospheric aerial perspective (closer mist when raining!)
   float dist=length(uCamPos-vW);
-  col=mix(col, uSkyHor*0.90, clamp((dist-460.0)/680.0,0.0,0.42));
+  float fogStart=mix(460.0, 180.0, uRain), fogSpan=mix(680.0, 420.0, uRain);
+  col=mix(col, skyHorEff*0.90, clamp((dist-fogStart)/fogSpan, 0.0, mix(0.42, 0.62, uRain)));
 
   // Filmic ACES + subtle architectural clarity & vibrance boost
   vec3 mapped=aces(col*uExp);
   mapped=pow(mapped, vec3(1.0/2.2));
   float luma=dot(mapped, vec3(0.299,0.587,0.114));
-  mapped=mix(vec3(luma), mapped, 1.12);
+  mapped=mix(vec3(luma), mapped, mix(1.12, 1.03, uRain));
   mapped=clamp((mapped-0.5)*1.04+0.5, 0.0, 1.0);
   oCol=vec4(mapped, 1.0);
 }`);
@@ -601,11 +637,13 @@ const MU={
   sunDir:gl.getUniformLocation(mainProg,"uSunDir"),sunCol:gl.getUniformLocation(mainProg,"uSunCol"),
   skyTop:gl.getUniformLocation(mainProg,"uSkyTop"),skyHor:gl.getUniformLocation(mainProg,"uSkyHor"),
   night:gl.getUniformLocation(mainProg,"uNight"),exp:gl.getUniformLocation(mainProg,"uExp"),
-  time:gl.getUniformLocation(mainProg,"uTime"),shInv:gl.getUniformLocation(mainProg,"uShInv")
+  time:gl.getUniformLocation(mainProg,"uTime"),shInv:gl.getUniformLocation(mainProg,"uShInv"),
+  rain:gl.getUniformLocation(mainProg,"uRain")
 };
 
 const vao=gl.createVertexArray(), vbo=gl.createBuffer(), skyVao=gl.createVertexArray();
-let triCount=0;
+const dynVao=gl.createVertexArray(), dynVbo=gl.createBuffer();
+let triCount=0, dynCount=0;
 
 /* ==================== 3. KTX KHU B — CỔNG CHÍNH REAL-WORLD 3D BUILDER ==================== */
 function roundedRectLoop(cx, cy, hx, hy, r, segs=7){
@@ -816,11 +854,7 @@ function buildScene(){
       pushBox(bx, by, -0.15+bh, bw+0.4, bd+0.4, 0.6, [0.58,0.62,0.66], 0);
     }
 
-    // Vehicles matching flycam
-    pushCar(-54, -132, false, [0.88,0.16,0.14], true);
-    pushCar( 44, -142, false, [0.12,0.14,0.18], false);
-    pushCar(-61,  15,  true,  [0.92,0.94,0.96], false);
-    pushCar( 52,  52,  true,  [0.82,0.84,0.88], false);
+    // Live animated cars, buses & motorbikes are rendered dynamically via updateDynamic()!
   }
 
   // ==================== 2. CỔNG CHÍNH KHU B (EXACT SURVEY: cx=0, cy=-119.8, W=35.6m, D=7.4m!) ====================
@@ -1168,12 +1202,226 @@ const PRESETS={
   golden:  { vi:"Hoàng hôn D5 (17:15)",az:38,  el:20, sun:[1.0,0.74,0.44], top:[0.22,0.40,0.74], hor:[0.96,0.68,0.45], night:0, exp:1.10 },
   night:   { vi:"Ban đêm LED (20:00)", az:210, el:28, sun:[0.30,0.42,0.70],top:[0.03,0.06,0.14], hor:[0.09,0.14,0.24], night:1, exp:1.24 }
 };
+const WEATHER={
+  sunny:  { vi:"☀️ Nắng đẹp",    cloud:0.38, rain:0.0 },
+  cloudy: { vi:"⛅ Nhiều mây",   cloud:0.78, rain:0.0 },
+  rain:   { vi:"🌧 Mưa Sài Gòn", cloud:0.96, rain:1.0 }
+};
 const ST={
   mode:"existing", // "existing" | "proposed"
   yaw:-1.5708, pitch:0.42, dist:275, tx:0, ty:55, tz:12,
-  preset:"morning", sunAz:132, sunEl:54, exp:1.02,
+  preset:"morning", weather:"sunny", life:true,
+  sunAz:132, sunEl:54, exp:1.02,
   cutX:1, cutY:1, showLabels:true, relax:false, activeDrawer:null
 };
+
+/* ==================== 4B. LIVING WORLD ENGINE (XE CHẠY · NGƯỜI ĐI BỘ · CHIM BAY · MƯA 3D) ==================== */
+let dynBuf = new Float32Array(260000);
+function updateDynamic(t, eye){
+  if(!ST.life && ST.weather!=="rain"){ dynCount=0; return; }
+  let off=0;
+  const ensure=(need)=>{
+    if(off+need>dynBuf.length){ const nb=new Float32Array(dynBuf.length*2); nb.set(dynBuf); dynBuf=nb; }
+  };
+  const dTri=(ax,ay,az, bx,by,bz, cx,cy,cz, r,g,b, mid)=>{
+    const ux=bx-ax, uy=by-ay, uz=bz-az, vx=cx-ax, vy=cy-ay, vz=cz-az;
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l;
+    ensure(36);
+    dynBuf[off++]=ax;dynBuf[off++]=ay;dynBuf[off++]=az;dynBuf[off++]=nx;dynBuf[off++]=ny;dynBuf[off++]=nz;dynBuf[off++]=r;dynBuf[off++]=g;dynBuf[off++]=b;dynBuf[off++]=mid;dynBuf[off++]=0;dynBuf[off++]=0;
+    dynBuf[off++]=bx;dynBuf[off++]=by;dynBuf[off++]=bz;dynBuf[off++]=nx;dynBuf[off++]=ny;dynBuf[off++]=nz;dynBuf[off++]=r;dynBuf[off++]=g;dynBuf[off++]=b;dynBuf[off++]=mid;dynBuf[off++]=0;dynBuf[off++]=0;
+    dynBuf[off++]=cx;dynBuf[off++]=cy;dynBuf[off++]=cz;dynBuf[off++]=nx;dynBuf[off++]=ny;dynBuf[off++]=nz;dynBuf[off++]=r;dynBuf[off++]=g;dynBuf[off++]=b;dynBuf[off++]=mid;dynBuf[off++]=0;dynBuf[off++]=0;
+  };
+  const dQuad=(ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz, r,g,b, mid)=>{
+    dTri(ax,ay,az, bx,by,bz, cx,cy,cz, r,g,b, mid);
+    dTri(ax,ay,az, cx,cy,cz, dx,dy,dz, r,g,b, mid);
+  };
+  // Oriented 3D box (rotated by yaw angle `ang` around Z)
+  const dOBox=(cx,cy,z0, len,wid,h, ang, col, mid)=>{
+    const ca=Math.cos(ang), sa=Math.sin(ang), hl=len*0.5, hw=wid*0.5, z1=z0+h;
+    const x0=cx-hl*ca+hw*sa, y0=cy-hl*sa-hw*ca;
+    const x1=cx+hl*ca+hw*sa, y1=cy+hl*sa-hw*ca;
+    const x2=cx+hl*ca-hw*sa, y2=cy+hl*sa+hw*ca;
+    const x3=cx-hl*ca-hw*sa, y3=cy-hl*sa+hw*ca;
+    const r=col[0], g=col[1], b=col[2];
+    dQuad(x0,y0,z1, x1,y1,z1, x2,y2,z1, x3,y3,z1, r,g,b, mid);
+    dQuad(x0,y0,z0, x1,y1,z0, x1,y1,z1, x0,y0,z1, r,g,b, mid);
+    dQuad(x2,y2,z0, x3,y3,z0, x3,y3,z1, x2,y2,z1, r,g,b, mid);
+    dQuad(x3,y3,z0, x0,y0,z0, x0,y0,z1, x3,y3,z1, r,g,b, mid);
+    dQuad(x1,y1,z0, x2,y2,z0, x2,y2,z1, x1,y1,z1, r,g,b, mid);
+  };
+
+  if(ST.life){
+    // 1. MOVING CARS, KTX SHUTTLE BUSES & MOTORBIKES ALONG REAL LANES!
+    const drawVehicle=(x,y,ang,col,type)=>{
+      const ca=Math.cos(ang), sa=Math.sin(ang);
+      if(type==="bus"){
+        dOBox(x,y,0.34, 8.2,2.35,2.45, ang, col, 6);
+        dOBox(x,y,1.55, 7.6,2.42,0.88, ang, [0.12,0.20,0.30], 6); // Panoramic tinted windows
+        dOBox(x+ca*4.12, y+sa*4.12, 0.72, 0.14,1.9,0.28, ang, [1.0,0.97,0.82], 8); // Headlights
+        dOBox(x-ca*4.12, y-sa*4.12, 0.78, 0.14,1.9,0.26, ang, [0.98,0.16,0.14], 8); // Taillights
+      } else if(type==="moto"){
+        dOBox(x,y,0.28, 1.85,0.62,0.68, ang, col, 6);
+        dOBox(x-ca*0.15,y-sa*0.15,0.96, 0.44,0.44,0.62, ang, [0.16,0.46,0.84], 0); // Rider torso
+        dOBox(x-ca*0.12,y-sa*0.12,1.58, 0.30,0.30,0.30, ang, [0.94,0.95,0.97], 6); // Helmet
+        dOBox(x+ca*0.92,y+sa*0.92,0.72, 0.12,0.22,0.16, ang, [1.0,0.97,0.84], 8); // Headlight
+      } else {
+        const isVan=(type==="van");
+        const L=isVan?5.2:4.35, W=isVan?2.05:1.85;
+        dOBox(x,y,0.28, L,W, isVan?1.68:0.72, ang, col, 6);
+        if(!isVan) dOBox(x-ca*0.25,y-sa*0.25,0.98, 2.35,1.58,0.58, ang, [0.14,0.20,0.28], 6);
+        else dOBox(x+ca*0.9,y+sa*0.9,1.12, 2.2,2.10,0.55, ang, [0.14,0.20,0.28], 6);
+        dOBox(x+ca*(L*0.5+0.04), y+sa*(L*0.5+0.04), 0.56, 0.10,W*0.84,0.20, ang, [1.0,0.97,0.82], 8);
+        dOBox(x-ca*(L*0.5+0.04), y-sa*(L*0.5+0.04), 0.60, 0.10,W*0.84,0.20, ang, [0.98,0.15,0.14], 8);
+      }
+    };
+    const wrap=(v,lo,hi)=>lo+(((v-lo)%(hi-lo))+(hi-lo))%(hi-lo);
+    if(CAT_VIS.roads){
+      // Exterior 4-lane Boulevard Eastbound (Y=-133) & Westbound (Y=-143)
+      const extVehs=[
+        {lane:-133.2,dir: 1,spd:14.5,ph:  20,col:[0.88,0.16,0.14],type:"bus"},
+        {lane:-133.2,dir: 1,spd:14.5,ph: 165,col:[0.93,0.95,0.97],type:"car"},
+        {lane:-133.2,dir: 1,spd:14.5,ph: 310,col:[0.14,0.44,0.86],type:"van"},
+        {lane:-131.0,dir: 1,spd:18.0,ph:  75,col:[0.88,0.22,0.22],type:"moto"},
+        {lane:-131.0,dir: 1,spd:18.0,ph: 245,col:[0.16,0.68,0.42],type:"moto"},
+        {lane:-142.8,dir:-1,spd:15.5,ph:  40,col:[0.14,0.18,0.26],type:"car"},
+        {lane:-142.8,dir:-1,spd:15.5,ph: 195,col:[0.94,0.78,0.16],type:"van"},
+        {lane:-142.8,dir:-1,spd:15.5,ph: 350,col:[0.82,0.85,0.89],type:"car"},
+        {lane:-145.2,dir:-1,spd:19.0,ph: 120,col:[0.94,0.95,0.97],type:"moto"},
+        {lane:-145.2,dir:-1,spd:19.0,ph: 280,col:[0.12,0.58,0.88],type:"moto"}
+      ];
+      for(const v of extVehs){
+        const vx=wrap(v.ph + v.dir*v.spd*t, -250, 250);
+        drawVehicle(vx, v.lane, v.dir>0?0:Math.PI, v.col, v.type);
+      }
+      // Inner Dual Avenues (Left Ave X=-58, Right Ave X=+55) & Cross-Streets
+      const inVehs=[
+        {x:-55.2,dir: 1,spd:9.5, ph:-60, col:[0.12,0.66,0.46],type:"bus"}, // KTX Electric Shuttle!
+        {x:-60.8,dir:-1,spd:10.5,ph: 90, col:[0.92,0.94,0.97],type:"car"},
+        {x:-54.0,dir: 1,spd:13.0,ph:140, col:[0.88,0.26,0.18],type:"moto"},
+        {x:-62.0,dir:-1,spd:13.0,ph:210, col:[0.18,0.42,0.84],type:"moto"},
+        {x: 57.6,dir: 1,spd:10.0,ph: 30, col:[0.82,0.85,0.88],type:"car"},
+        {x: 52.4,dir:-1,spd:9.0, ph:190, col:[0.18,0.52,0.86],type:"van"},
+        {x: 58.8,dir: 1,spd:12.5,ph:175, col:[0.94,0.78,0.18],type:"moto"},
+        {x: 51.2,dir:-1,spd:12.5,ph: 65, col:[0.92,0.94,0.96],type:"moto"}
+      ];
+      for(const v of inVehs){
+        const vy=wrap(v.ph + v.dir*v.spd*t, -108, 290);
+        drawVehicle(v.x, vy, v.dir>0?Math.PI*0.5:-Math.PI*0.5, v.col, v.type);
+      }
+    }
+
+    // 2. ANIMATED WALKING STUDENTS & JOGGERS (stride legs, swinging arms, varied student outfits!)
+    const shirts=[[0.14,0.48,0.88],[0.94,0.95,0.97],[0.92,0.34,0.38],[0.18,0.66,0.46],[0.96,0.76,0.20],[0.56,0.38,0.84],[0.94,0.56,0.22]];
+    const drawPerson=(x,y,z,ang,phase,shirt,isJog=false)=>{
+      const ca=Math.cos(ang), sa=Math.sin(ang);
+      const sw=Math.sin(phase)*(isJog?0.30:0.18), bob=Math.abs(Math.sin(phase))*(isJog?0.10:0.04);
+      // Two striding legs
+      dOBox(x+ca*sw-sa*0.11, y+sa*sw+ca*0.11, z, 0.22,0.18,0.78, ang, [0.16,0.20,0.28], 0);
+      dOBox(x-ca*sw+sa*0.11, y-sa*sw-ca*0.11, z, 0.22,0.18,0.78, ang, [0.16,0.20,0.28], 0);
+      // Torso + backpack
+      dOBox(x, y, z+0.78+bob, 0.34,0.48,0.62, ang, shirt, 0);
+      dOBox(x-ca*0.22, y-sa*0.22, z+0.90+bob, 0.16,0.34,0.42, ang, [0.22,0.24,0.30], 0);
+      // Head
+      dOBox(x, y, z+1.44+bob, 0.28,0.28,0.30, ang, [0.92,0.76,0.64], 0);
+    };
+    // 2a. Students strolling Hồ Bán Nguyệt inner crescent promenade (R=29.6m) & south waterfront!
+    for(let i=0;i<14;i++){
+      const dir=(i%2===0)?1:-1;
+      const a=0.08 + ((i*0.22 + t*0.032*dir)%2.96 + 2.96)%2.96;
+      const r=29.6 + (i%3-1)*0.6;
+      const px=r*Math.cos(a), py=302.9+r*Math.sin(a);
+      drawPerson(px, py, 0.62, a + (dir>0?Math.PI*0.5:-Math.PI*0.5), t*5.8+i*1.9, shirts[i%shirts.length]);
+    }
+    for(let i=0;i<8;i++){
+      const dir=(i%2===0)?1:-1;
+      const px=wrap(-40 + i*11 + dir*1.5*t, -46, 46);
+      drawPerson(px, 301.2+(i%2)*1.0, 0.72, dir>0?0:Math.PI, t*5.4+i*2.1, shirts[(i+3)%shirts.length]);
+    }
+    // 2b. Students walking in Công viên Cột cờ & around Cổng chính
+    for(let i=0;i<8;i++){
+      const ang=(i/8)*Math.PI*2 + t*0.09*(i%2?1:-1);
+      const r=11.5+(i%2)*2.2;
+      drawPerson(r*Math.cos(ang), 190.4+r*Math.sin(ang), 0.30, ang+(i%2?Math.PI*0.5:-Math.PI*0.5), t*5.2+i, shirts[(i+1)%shirts.length]);
+    }
+    for(let i=0;i<6;i++){
+      const dir=(i%2===0)?1:-1;
+      const px=wrap(-22 + i*8.5 + dir*1.4*t, -36, 36);
+      drawPerson(px, -124.2+(i%2)*1.2, 0.16, dir>0?0:Math.PI, t*5.6+i*1.7, shirts[(i+4)%shirts.length]);
+    }
+    // 2c. Active sports / joggers in Central 130×76m Lot!
+    if(ST.mode==="proposed"){
+      for(let i=0;i<8;i++){
+        const u=((t*3.8 + i*22)%180);
+        let jx,jy,ja;
+        if(u<85){ jx=-29.6-(i%2)*1.4; jy=36-u; ja=-Math.PI*0.5; }
+        else if(u<95){ const a=Math.PI+(u-85)/10*Math.PI; jx=29.6*Math.cos(a); jy=-49+8*Math.sin(a); ja=a+Math.PI*0.5; }
+        else { jx=29.6+(i%2)*1.4; jy=-49+(u-95); ja=Math.PI*0.5; }
+        drawPerson(jx, jy, 0.30, ja, t*9.5+i*1.3, shirts[(i+2)%shirts.length], true);
+      }
+    } else {
+      for(let i=0;i<6;i++){
+        const a=t*(0.65+0.12*(i%3))+i*1.1;
+        const px=Math.cos(a)*(12+i*2.2), py=-20+Math.sin(a*1.3)*(18+i*3.0);
+        drawPerson(px, py, 0.26, Math.atan2(Math.cos(a*1.3),-Math.sin(a)), t*8.5+i, i%2?[0.94,0.18,0.18]:[0.14,0.48,0.92], true);
+      }
+    }
+
+    // 3. ANIMATED FLAPPING BIRDS & PIGEONS SOARING OVER HỒ BÁN NGUYỆT, PARK & GATE!
+    const drawBird=(x,y,z,ang,flap,sz,col)=>{
+      const ca=Math.cos(ang), sa=Math.sin(ang);
+      const wx=-sa*sz, wy=ca*sz, dz=Math.sin(flap)*sz*0.58;
+      const fx=ca*sz*0.55, fy=sa*sz*0.55;
+      const r=col[0], g=col[1], b=col[2];
+      // Left & right swept V-wings (double-sided for crisp visibility from above & below!)
+      dTri(x+fx,y+fy,z, x-fx,y-fy,z, x+wx,y+wy,z+dz, r,g,b, 0);
+      dTri(x-fx,y-fy,z, x+fx,y+fy,z, x+wx,y+wy,z+dz, r*0.86,g*0.86,b*0.90, 0);
+      dTri(x+fx,y+fy,z, x-wx,y-wy,z+dz, x-fx,y-fy,z, r,g,b, 0);
+      dTri(x-fx,y-fy,z, x-wx,y-wy,z+dz, x+fx,y+fy,z, r*0.86,g*0.86,b*0.90, 0);
+    };
+    const flocks=[
+      {cx:0, cy:322, z:28, r:38, n:10, spd:0.34, sz:1.25, col:[0.96,0.97,0.99]}, // White birds circling Hồ Bán Nguyệt
+      {cx:0, cy:155, z:44, r:56, n: 8, spd:0.26, sz:1.40, col:[0.22,0.25,0.32]}, // High soaring swallows over park
+      {cx:0, cy:-55, z:34, r:48, n: 8, spd:0.30, sz:1.30, col:[0.94,0.96,0.98]}  // Graceful flock over Cổng chính & field
+    ];
+    for(const fl of flocks){
+      for(let i=0;i<fl.n;i++){
+        const a=t*fl.spd + (i/fl.n)*Math.PI*2 + Math.sin(t*0.5+i)*0.22;
+        const rr=fl.r + Math.sin(t*0.7+i*2.1)*9.5;
+        const bx=fl.cx+rr*Math.cos(a), by=fl.cy+rr*Math.sin(a);
+        const bz=fl.z + Math.sin(t*1.1+i*1.7)*4.5;
+        drawBird(bx, by, bz, a+Math.PI*0.5, t*10.5+i*1.4, fl.sz, fl.col);
+      }
+    }
+  }
+
+  // 4. 3D ANIMATED SAIGON RAIN STREAKS (fills camera volume when ST.weather === "rain")
+  if(ST.weather==="rain"){
+    const span=Math.min(260, Math.max(95, ST.dist*1.15));
+    const cx=ST.tx, cy=ST.ty;
+    for(let i=0;i<240;i++){
+      const rx=((Math.sin(i*12.9898)*43758.5453)%1+1)%1;
+      const ry=((Math.sin(i*78.233)*43758.5453)%1+1)%1;
+      const rz=((Math.sin(i*39.425)*43758.5453)%1+1)%1;
+      const px=cx+(rx-0.5)*span*2.0;
+      const py=cy+(ry-0.5)*span*2.0;
+      const pz=(((rz*90.0 - t*44.0)%90.0)+90.0)%90.0;
+      const len=2.4 + (i%3)*0.6, slX=0.22, w=0.045;
+      dQuad(px-w,py,pz, px+w,py,pz, px+slX+w,py,pz+len, px+slX-w,py,pz+len, 0.80,0.90,1.0, 17);
+      dQuad(px,py-w,pz, px,py+w,pz, px+slX,py+w,pz+len, px+slX,py-w,pz+len, 0.80,0.90,1.0, 17);
+    }
+  }
+
+  gl.bindVertexArray(dynVao); gl.bindBuffer(gl.ARRAY_BUFFER,dynVbo);
+  gl.bufferData(gl.ARRAY_BUFFER, dynBuf.subarray(0, off), gl.DYNAMIC_DRAW);
+  const stride=12*4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,3,gl.FLOAT,false,stride,24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,1,gl.FLOAT,false,stride,36);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4,2,gl.FLOAT,false,stride,40);
+  dynCount=off/12;
+}
 
 function mat4Mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 function mat4Persp(f,a,n,fa){const t=1/Math.tan(f/2),nf=1/(n-fa);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)*nf,-1,0,0,2*fa*n*nf,0]);}
@@ -1251,7 +1499,7 @@ addEventListener("resize",resize); resize();
 
 let lastT=performance.now(), lastShKey="", cachedLVP=null;
 function renderFrame(now, hudScale=null){
-  const pr=PRESETS[ST.preset];
+  const pr=PRESETS[ST.preset], wt=WEATHER[ST.weather];
   const az=ST.sunAz*Math.PI/180, el=ST.sunEl*Math.PI/180;
   const sunDir=[Math.cos(el)*Math.cos(az), Math.cos(el)*Math.sin(az), Math.sin(el)];
   const cutMax=[ST.cutX>=0.999?999:-220+ST.cutX*440, ST.cutY>=0.999?999:-165+ST.cutY*640, 999];
@@ -1277,7 +1525,7 @@ function renderFrame(now, hudScale=null){
   gl.depthMask(false); gl.useProgram(skyProg);
   gl.uniformMatrix4fv(SU.invVP,false,mat4Inv(vp)); gl.uniform3fv(SU.camPos,eye); gl.uniform3fv(SU.sunDir,sunDir);
   gl.uniform3fv(SU.skyTop,pr.top); gl.uniform3fv(SU.skyHor,pr.hor); gl.uniform3fv(SU.sunCol,pr.sun); gl.uniform1f(SU.exp,ST.exp);
-  gl.uniform1f(SU.time,tSec); gl.uniform1f(SU.night,pr.night);
+  gl.uniform1f(SU.time,tSec); gl.uniform1f(SU.night,pr.night); gl.uniform1f(SU.cloudCov,wt.cloud); gl.uniform1f(SU.rain,wt.rain);
   gl.bindVertexArray(skyVao); gl.drawArrays(gl.TRIANGLES,0,3); gl.depthMask(true);
 
   gl.useProgram(mainProg);
@@ -1286,8 +1534,12 @@ function renderFrame(now, hudScale=null){
   gl.uniformMatrix4fv(MU.vp,false,vp); gl.uniformMatrix4fv(MU.lightVP,false,lVP); gl.uniform3fv(MU.cutMax,cutMax);
   gl.uniform3fv(MU.camPos,eye); gl.uniform3fv(MU.sunDir,sunDir); gl.uniform3fv(MU.sunCol,pr.sun);
   gl.uniform3fv(MU.skyTop,pr.top); gl.uniform3fv(MU.skyHor,pr.hor); gl.uniform1f(MU.night,pr.night); gl.uniform1f(MU.exp,ST.exp);
-  gl.uniform1f(MU.time,tSec); gl.uniform1f(MU.shInv, 1.0/SH_SIZE);
+  gl.uniform1f(MU.time,tSec); gl.uniform1f(MU.shInv, 1.0/SH_SIZE); gl.uniform1f(MU.rain,wt.rain);
   gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
+
+  // Dynamic Living World Pass (animated traffic, walking students, flapping birds, 3D rain!)
+  updateDynamic(tSec, eye);
+  if(dynCount>0){ gl.bindVertexArray(dynVao); gl.drawArrays(gl.TRIANGLES,0,dynCount); }
 
   drawHUD(vp, hudScale);
 }
@@ -1404,10 +1656,15 @@ function renderDrawer(){
   if(!ST.activeDrawer){d.classList.remove("on");return;}
   d.classList.add("on");
   if(ST.activeDrawer==="light"){
-    d.innerHTML=`<div class="btn-row" style="margin-bottom:8px">${Object.entries(PRESETS).map(([k,v])=>`<button class="bt ${ST.preset===k?"gold":""}" data-p="${k}">${v.vi}</button>`).join("")}</div>
+    d.innerHTML=`<div class="btn-row" style="margin-bottom:6px">${Object.entries(PRESETS).map(([k,v])=>`<button class="bt ${ST.preset===k?"gold":""}" data-p="${k}">${v.vi}</button>`).join("")}</div>
+      <div class="btn-row" style="margin-bottom:8px">${Object.entries(WEATHER).map(([k,v])=>`<button class="bt ${ST.weather===k?"pri":""}" data-w="${k}">${v.vi}</button>`).join("")}
+        <button class="bt ${ST.life?"grn":""}" id="bLife">${ST.life?"✓ 🕊 Sinh động (Xe·Người·Chim)":"Bật sinh động"}</button>
+      </div>
       <div class="ctrl-row"><label>Hướng nắng</label><input id="rAz" type="range" min="0" max="360" value="${ST.sunAz}"><span class="val">${ST.sunAz}°</span></div>
       <div class="ctrl-row"><label>Độ cao nắng</label><input id="rEl" type="range" min="10" max="82" value="${ST.sunEl}"><span class="val">${ST.sunEl}°</span></div>`;
     d.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p,p=PRESETS[k];ST.preset=k;ST.sunAz=p.az;ST.sunEl=p.el;ST.exp=p.exp;renderDrawer();});
+    d.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ST.weather=b.dataset.w;renderDrawer();toast("Thời tiết: "+WEATHER[ST.weather].vi);});
+    d.querySelector("#bLife").onclick=()=>{ST.life=!ST.life;renderDrawer();};
     d.querySelector("#rAz").oninput=e=>{ST.sunAz=Number(e.target.value);e.target.nextElementSibling.textContent=ST.sunAz+"°";};
     d.querySelector("#rEl").oninput=e=>{ST.sunEl=Number(e.target.value);e.target.nextElementSibling.textContent=ST.sunEl+"°";};
   } else if(ST.activeDrawer==="view"){
