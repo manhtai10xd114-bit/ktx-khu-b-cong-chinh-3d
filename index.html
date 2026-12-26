@@ -1249,7 +1249,7 @@ function drawHUD(vp, scaleOverride=null){
 function resize(){const dpr=Math.min(devicePixelRatio||1, 3.0);glCanvas.width=hudCanvas.width=Math.floor(innerWidth*dpr);glCanvas.height=hudCanvas.height=Math.floor(innerHeight*dpr);}
 addEventListener("resize",resize); resize();
 
-let lastT=performance.now();
+let lastT=performance.now(), lastShKey="", cachedLVP=null;
 function renderFrame(now, hudScale=null){
   const pr=PRESETS[ST.preset];
   const az=ST.sunAz*Math.PI/180, el=ST.sunEl*Math.PI/180;
@@ -1257,11 +1257,16 @@ function renderFrame(now, hudScale=null){
   const cutMax=[ST.cutX>=0.999?999:-220+ST.cutX*440, ST.cutY>=0.999?999:-165+ST.cutY*640, 999];
   const tSec=now*0.001;
 
-  // 4K Shadow pass (covering full surveyed KTX Khu B including Hồ Bán Nguyệt & BE/F1-F2)
-  const lVP=mat4Mul(mat4Ortho(-280,280,-340,340,10,920), mat4LookAt([sunDir[0]*360,145+sunDir[1]*360,sunDir[2]*360],[0,145,0],[0,0,1]));
-  gl.bindFramebuffer(gl.FRAMEBUFFER,shFBO); gl.viewport(0,0,SH_SIZE,SH_SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-  gl.useProgram(shProg); gl.uniformMatrix4fv(SHU.lightVP,false,lVP); gl.uniform3fv(SHU.cutMax,cutMax);
-  gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
+  // 4K Shadow pass (smart-cached: redraws instantly whenever sun, section cut, or geometry changes!)
+  const shKey=`${ST.sunAz}|${ST.sunEl}|${ST.cutX}|${ST.cutY}|${ST.mode}|${triCount}`;
+  if(shKey!==lastShKey || !cachedLVP){
+    lastShKey=shKey;
+    cachedLVP=mat4Mul(mat4Ortho(-280,280,-340,340,10,920), mat4LookAt([sunDir[0]*360,145+sunDir[1]*360,sunDir[2]*360],[0,145,0],[0,0,1]));
+    gl.bindFramebuffer(gl.FRAMEBUFFER,shFBO); gl.viewport(0,0,SH_SIZE,SH_SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(shProg); gl.uniformMatrix4fv(SHU.lightVP,false,cachedLVP); gl.uniform3fv(SHU.cutMax,cutMax);
+    gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
+  }
+  const lVP=cachedLVP;
 
   // Main pass
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,glCanvas.width,glCanvas.height); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
