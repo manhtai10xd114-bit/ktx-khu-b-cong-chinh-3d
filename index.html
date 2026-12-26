@@ -568,164 +568,145 @@ function buildScene(){
     }
   };
 
-  // ==================== 1. CAMPUS GROUND, EXTERIOR 4-LANE BOULEVARD & DUAL-AVENUE SPINE ====================
+  // ==================== 1. CAMPUS GROUND, EXTERIOR 4-LANE BOULEVARD & DUAL-AVENUE SPINE (EXACT 1:1 SURVEY) ====================
   if(CAT_VIS.roads){
-    // Expansive campus terrain
-    pushBox(0, 45, -0.45, 580, 560, 0.28, [0.26,0.44,0.20], 7);
-    // Main asphalt campus road grid slab
-    pushBox(0, 35, -0.17, 360, 430, 0.17, [0.34,0.36,0.39], 4);
-    // Exterior 4-lane boulevard (South of Cổng chính: Y=-156..-132)
-    pushBox(0, -144, -0.14, 460, 24, 0.15, [0.31,0.33,0.36], 4);
-    // Yellow median line on exterior boulevard
-    pushBox(0, -144, 0.015, 440, 0.55, 0.02, [0.94,0.82,0.20], 8);
+    pushBox(0, 120, -0.45, 720, 740, 0.28, [0.25,0.44,0.19], 7);
+    // Main campus road grid slab
+    pushBox(0, 110, -0.17, 460, 620, 0.17, [0.33,0.35,0.38], 4);
+    // Exterior 4-lane boulevard (South of Cổng chính cy=-119.8 -> boulevard at Y=-148..-126)
+    pushBox(0, -138, -0.14, 560, 24, 0.15, [0.30,0.32,0.35], 4);
+    pushBox(0, -138, 0.015, 540, 0.55, 0.02, [0.94,0.82,0.20], 8);
     // Zebra crosswalks on exterior boulevard & inner avenues
     for(let k=-3;k<=3;k++){
-      pushBox(-68+k*1.3, -144, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
-      pushBox( 36+k*1.3, -144, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
-      pushBox(-46+k*1.2, -73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox( 46+k*1.2, -73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox(-46+k*1.2,  73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox( 46+k*1.2,  73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox(-62+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
+      pushBox( 44+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
+      pushBox(-56+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox( 55+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox(-56+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox( 55+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
     }
-    // Yellow dashed centerlines along Left & Right main avenues + transverse entry street
-    for(let ry=-65;ry<=188;ry+=9.0){
-      pushBox(-46, ry, 0.016, 0.22, 4.2, 0.015, [0.95,0.84,0.22], 8);
-      pushBox( 46, ry, 0.016, 0.22, 4.2, 0.015, [0.95,0.84,0.22], 8);
+    // Yellow dashed centerlines along Left (-58) & Right (+55) main avenues + cross-streets (-70, +87)
+    for(let ry=-110;ry<=285;ry+=10.0){
+      pushBox(-58, ry, 0.016, 0.24, 4.5, 0.015, [0.95,0.84,0.22], 8);
+      pushBox( 55, ry, 0.016, 0.24, 4.5, 0.015, [0.95,0.84,0.22], 8);
     }
-    for(let rx=-34;rx<=34;rx+=8.0){
-      pushBox(rx, -78, 0.016, 4.0, 0.22, 0.015, [0.95,0.84,0.22], 8);
+    for(let rx=-42;rx<=42;rx+=8.5){
+      pushBox(rx, -71, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
+      pushBox(rx,  87, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
     }
-    // Exterior brick sidewalks
-    pushBox(0, -129, 0.0, 420, 6.5, 0.16, [0.76,0.74,0.70], 3);
-    // Dormitory cluster courtyard slabs (Left & Right blocks behind the avenues)
-    pushBox(-114, -22, 0.0, 120, 170, 0.16, [0.74,0.76,0.78], 3);
-    pushBox( 114, -22, 0.0, 120, 170, 0.16, [0.74,0.76,0.78], 3);
-    pushBox(-114, 144, 0.0, 120, 124, 0.16, [0.74,0.76,0.78], 3);
-    pushBox( 114, 144, 0.0, 120, 124, 0.16, [0.74,0.76,0.78], 3);
-    pushBox(0, 232, 0.0, 220, 56, 0.16, [0.74,0.76,0.78], 3);
+    // Exterior brick sidewalk
+    pushBox(0, -124.5, 0.0, 500, 6.0, 0.16, [0.76,0.74,0.70], 3);
+    // Exact surveyed courtyard podium blocks for BA, BB, BC, BD, BE
+    pushBox(-137.8, -19.7, 0.0, 130.6, 190.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BA block
+    pushBox( 133.0, -19.7, 0.0, 144.9, 190.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BB block
+    pushBox(-137.8, 190.4, 0.0, 130.6, 183.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BC block
+    pushBox( 133.0, 190.4, 0.0, 144.9, 183.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BD block
+    pushBox(   0.0, 365.0, 0.0, 360.0, 150.0, 0.16, [0.74,0.76,0.78], 3); // Cluster BE/E1/G1/F1/F2 block
 
-    // Vehicles matching final_step_50.png (Red van on left, black sedan on right, white car on avenue)
-    pushCar(-52, -138, false, [0.88,0.16,0.14], true);  // Red van!
-    pushCar( 42, -148, false, [0.12,0.14,0.18], false); // Black sedan!
-    pushCar(-49,  10,  true,  [0.92,0.94,0.96], false);
-    pushCar( 43,  42,  true,  [0.82,0.84,0.88], false);
+    // Vehicles matching flycam
+    pushCar(-54, -132, false, [0.88,0.16,0.14], true);
+    pushCar( 44, -142, false, [0.12,0.14,0.18], false);
+    pushCar(-61,  15,  true,  [0.92,0.94,0.96], false);
+    pushCar( 52,  52,  true,  [0.82,0.84,0.88], false);
   }
 
-  // ==================== 2. CỔNG CHÍNH KHU B (ICONIC 5-FIN BLUE V-WING PORTAL + 2 CYAN GUARDHOUSES) ====================
+  // ==================== 2. CỔNG CHÍNH KHU B (EXACT SURVEY: cx=0, cy=-119.8, W=35.6m, D=7.4m!) ====================
   if(CAT_VIS.gate){
-    const gy = -124.5;
-    const blueWing = [0.06, 0.36, 0.86];
-    const cyanRoof = [0.08, 0.62, 0.96];
-    const creamCol = [0.92, 0.88, 0.72];
+    const gy = -119.8;
+    const blueWing = [0.06, 0.36, 0.86], cyanRoof = [0.08, 0.62, 0.96], creamCol = [0.92, 0.88, 0.72];
 
-    // Iconic 5-fin stepped diagonal V-wing on the LEFT (X=-31..-20) + 5 parallel horizontal cobalt-blue louvers spanning roadway (X=-22..+24)
+    // Iconic 5-fin stepped cobalt-blue V-wing portal spanning exact 35.6m (X=-17.8..+17.8)
     for(let f=0;f<5;f++){
-      const zFin = 5.0 + f*0.48, yFin = gy - 1.4 + f*0.72;
-      // Horizontal spanning louver beam across the main portal
-      pushBox(1.5, yFin, zFin, 46.5, 0.38, 0.32, blueWing, 6);
-      // Left dramatic upward-sweeping V-wing chevron fins
-      pushTaper(-21.5-f*0.35, yFin, zFin+0.15, 0.24, -27.5-f*0.75, yFin, zFin+3.4, 0.20, blueWing, 6, 6);
-      pushTaper(-21.5-f*0.35, yFin, 0.4, 0.24, -21.5-f*0.35, yFin, zFin+0.2, 0.24, blueWing, 6, 6);
+      const zFin = 4.9 + f*0.46, yFin = gy - 1.3 + f*0.65;
+      pushBox(0.5, yFin, zFin, 35.6, 0.36, 0.30, blueWing, 6);
+      pushTaper(-17.4-f*0.32, yFin, zFin+0.15, 0.22, -22.5-f*0.65, yFin, zFin+3.2, 0.18, blueWing, 6, 6);
+      pushTaper(-17.4-f*0.32, yFin, 0.4, 0.22, -17.4-f*0.32, yFin, zFin+0.2, 0.22, blueWing, 6, 6);
     }
-    // Right pale-cream/yellow portal support pillar + Left structural base pier
-    pushBox( 22.5, gy, 0.16, 3.6, 3.2, 5.2, creamCol, 0);
-    pushBox(-22.2, gy, 0.16, 3.2, 3.2, 5.2, creamCol, 0);
+    pushBox( 17.8, gy, 0.16, 3.0, 3.0, 5.1, creamCol, 0);
+    pushBox(-17.8, gy, 0.16, 2.8, 3.0, 5.1, creamCol, 0);
 
-    // Central Brown/Terracotta Granite Monument Sign Wall (Q0: 0..0.5, 0..0.5)
-    pushBox(0, gy+0.3, 0.16, 17.6, 1.4, 3.5, [0.46,0.34,0.27], 0);
+    // Central Brown/Terracotta Granite Monument Sign Wall (Q0)
+    pushBox(0, gy+0.3, 0.16, 15.2, 1.4, 3.4, [0.46,0.34,0.27], 0);
     pushSignQuad(
-      [-8.6, gy-0.44, 0.45], [8.6, gy-0.44, 0.45],
-      [ 8.6, gy-0.44, 3.45], [-8.6, gy-0.44, 3.45],
+      [-7.4, gy-0.44, 0.45], [7.4, gy-0.44, 0.45],
+      [ 7.4, gy-0.44, 3.35], [-7.4, gy-0.44, 3.35],
       0.0, 0.0, 0.5, 0.5, 10
     );
-    // Trimmed boxwood hedge in front of granite wall + stainless retractable gates on left/right lanes
-    pushBox(0, gy-1.5, 0.16, 17.0, 1.2, 0.75, [0.16,0.48,0.16], 7);
-    for(let gx=-19.5;gx<=-10.0;gx+=1.1) pushBox(gx, gy, 0.16, 0.10, 0.25, 1.55, [0.82,0.86,0.90], 6);
-    for(let gx= 10.0;gx<= 19.5;gx+=1.1) pushBox(gx, gy, 0.16, 0.10, 0.25, 1.55, [0.82,0.86,0.90], 6);
+    pushBox(0, gy-1.4, 0.16, 14.8, 1.1, 0.72, [0.16,0.48,0.16], 7);
+    for(let gx=-16.0;gx<=-8.2;gx+=1.05) pushBox(gx, gy, 0.16, 0.10, 0.24, 1.5, [0.82,0.86,0.90], 6);
+    for(let gx=  8.2;gx<= 16.0;gx+=1.05) pushBox(gx, gy, 0.16, 0.10, 0.24, 1.5, [0.82,0.86,0.90], 6);
 
-    // Twin Bright Cyan/Sky-Blue Guardhouse Canopies flanking left (-36) & right (+36)
-    [-36.5, 36.5].forEach(gx=>{
-      // Bright cyan canopy roof (10m x 17m)
-      pushBox(gx, gy+2.0, 4.1, 10.2, 16.5, 0.42, cyanRoof, 6);
-      // Slim white columns
-      for(const dx of [-4.2, 4.2]) for(const dy of [-6.8, 0, 6.8]) pushTaper(gx+dx,gy+2.0+dy,0.16,0.12,gx+dx,gy+2.0+dy,4.1,0.12,[0.92,0.94,0.96],6,6);
-      // Cream/yellow guard booth underneath
-      pushBox(gx, gy+2.0, 0.16, 4.2, 7.6, 3.2, creamCol, 0);
-      pushBox(gx, gy+2.0, 1.35, 4.35, 5.2, 1.25, [0.16,0.24,0.34], 6);
+    // Twin Bright Cyan Guardhouse Canopies flanking exact portal at X=±29.5
+    [-29.5, 29.5].forEach(gx=>{
+      pushBox(gx, gy+2.0, 4.0, 9.2, 15.2, 0.40, cyanRoof, 6);
+      for(const dx of [-3.8, 3.8]) for(const dy of [-6.0, 0, 6.0]) pushTaper(gx+dx,gy+2.0+dy,0.16,0.11,gx+dx,gy+2.0+dy,4.0,0.11,[0.92,0.94,0.96],6,6);
+      pushBox(gx, gy+2.0, 0.16, 4.0, 7.0, 3.1, creamCol, 0);
+      pushBox(gx, gy+2.0, 1.30, 4.15, 4.8, 1.20, [0.16,0.24,0.34], 6);
     });
 
-    // Perimeter cream-pillared iron fence extending left & right + exterior spherical trimmed shrubs
-    for(let fx=-180;fx<=180;fx+=7.5){
-      if(Math.abs(fx)<43) continue;
+    // Perimeter fence & exterior spherical trimmed bushes
+    for(let fx=-205;fx<=205;fx+=7.5){
+      if(Math.abs(fx)<36) continue;
       pushBox(fx, gy, 0.16, 0.55, 0.55, 2.1, creamCol, 0);
       pushBox(fx+3.75, gy, 0.16, 7.0, 0.35, 0.65, creamCol, 0);
       pushBox(fx+3.75, gy, 0.85, 7.0, 0.08, 1.15, [0.24,0.28,0.32], 6);
-      // Exterior spherical trimmed bushes along sidewalk
-      if(Math.abs(fx)<110) pushEllip(fx, gy-3.4, 0.85, 1.2, 1.2, 0.85, [0.18,0.46,0.14], 7, 4, 6);
+      if(Math.abs(fx)<125) pushEllip(fx, gy-3.2, 0.85, 1.15, 1.15, 0.82, [0.18,0.46,0.14], 7, 4, 6);
     }
   }
 
-  // ==================== 3. ENTRY PLAZA, TWIN GRASS ISLANDS & 5-FLAG CEREMONIAL PLINTH ====================
+  // ==================== 3. ENTRY PLAZA, EXACT TWIN GRASS ISLANDS (33.2×27.8m) & 5-FLAG PLINTH ====================
   if(CAT_VIS.plaza){
-    // Central landscaped median (X: -6.8..+6.8, Y: -116..-92)
-    const mLoop=roundedRectLoop(0, -104, 6.4, 11.5, 2.2, 6);
-    pushRingStrip(mLoop.map(()=>[0,-104]), mLoop, 0.0, 0.32, [0.22,0.56,0.18], 7);
-    // Y-shaped bright yellow & red flowerbed inside median
-    pushBox(0, -106, 0.32, 1.8, 9.0, 0.25, [0.94,0.72,0.12], 7);
-    pushBox(-2.2, -100, 0.32, 3.5, 2.2, 0.28, [0.92,0.24,0.20], 7);
-    pushBox( 2.2, -100, 0.32, 3.5, 2.2, 0.28, [0.92,0.24,0.20], 7);
+    // Central landscaped median between the two exact grass islands (X: -4.8..+4.8, Y: -104.5..-78.5)
+    const mLoop=roundedRectLoop(0, -92.5, 4.2, 11.2, 1.6, 6);
+    pushRingStrip(mLoop.map(()=>[0,-92.5]), mLoop, 0.0, 0.32, [0.22,0.56,0.18], 7);
+    pushBox(0, -94.0, 0.32, 1.6, 8.2, 0.25, [0.94,0.72,0.12], 7);
+    pushBox(-1.6, -89.0, 0.32, 2.4, 1.8, 0.28, [0.92,0.24,0.20], 7);
+    pushBox( 1.6, -89.0, 0.32, 2.4, 1.8, 0.28, [0.92,0.24,0.20], 7);
 
-    // Raised Blue-and-Red Ceremonial Plinth flying 5 RED FLAGS (X=0, Y=-89.5)
-    pushBox(0, -89.5, 0.16, 12.2, 4.4, 0.85, [0.08,0.44,0.86], 0);
-    pushBox(0, -89.5, 1.01, 11.6, 3.8, 0.32, [0.88,0.16,0.18], 0);
+    // Raised Blue-and-Red Ceremonial Plinth flying 5 RED FLAGS at Y=-79.5
+    pushBox(0, -79.5, 0.16, 10.4, 3.8, 0.82, [0.08,0.44,0.86], 0);
+    pushBox(0, -79.5, 0.98, 9.8, 3.2, 0.30, [0.88,0.16,0.18], 0);
     for(let f=-2;f<=2;f++){
-      const fx = f*2.15;
-      pushTaper(fx, -89.5, 1.3, 0.06, fx, -89.5, 8.6, 0.04, [0.94,0.95,0.97], 6, 6);
-      pushBox(fx+0.85, -89.5, 7.1, 1.65, 0.08, 1.12, [0.94,0.14,0.14], 0); // Red flag!
-      pushBox(fx+0.85, -89.5, 7.45, 0.36, 0.10, 0.36, [0.98,0.88,0.18], 8); // Gold star!
+      const fx=f*1.85;
+      pushTaper(fx, -79.5, 1.28, 0.06, fx, -79.5, 8.4, 0.04, [0.94,0.95,0.97], 6, 6);
+      pushBox(fx+0.8, -79.5, 6.9, 1.55, 0.08, 1.05, [0.94,0.14,0.14], 0);
+      pushBox(fx+0.8, -79.5, 7.25, 0.34, 0.10, 0.34, [0.98,0.88,0.18], 8);
     }
 
-    // Twin large rounded-corner grass islands flanking entry/exit lanes (X=±32, Y=-104)
-    [-32.5, 32.5].forEach(ix=>{
-      const iLoop=roundedRectLoop(ix, -104, 16.5, 11.5, 4.2, 7);
-      pushRingStrip(iLoop.map(()=>[ix,-104]), iLoop, 0.0, 0.30, [0.22,0.56,0.18], 7);
-      // Ornamental burgundy shrubs & small trees inside grass islands
-      for(const [dx,dy] of [[-7,-4],[0,3],[7,-3],[-4,5],[6,4]]){
-        pushEllip(ix+dx, -104+dy, 0.95, 1.5, 1.5, 0.85, (dx+dy)%2===0?[0.52,0.14,0.18]:[0.20,0.54,0.16], 7, 4, 6);
+    // Exact surveyed Twin Grass Islands: cx=±21.4, cy=-90.5, W=33.2m, D=27.8m (leaving 4.8m drive lanes!)
+    [-25.5, 25.5].forEach(ix=>{
+      const iLoop=roundedRectLoop(ix, -91.0, 14.5, 12.6, 3.8, 7);
+      pushRingStrip(iLoop.map(()=>[ix,-91.0]), iLoop, 0.0, 0.30, [0.22,0.56,0.18], 7);
+      for(const [dx,dy] of [[-6,-4],[0,3],[6,-3],[-4,5],[5,4]]){
+        pushEllip(ix+dx, -91.0+dy, 0.95, 1.4, 1.4, 0.85, (dx+dy)%2===0?[0.52,0.14,0.18]:[0.20,0.54,0.16], 7, 4, 6);
       }
     });
   }
 
-  // ==================== 4. CENTRAL 130m × 76m LOT (TOGGLE: EXISTING FIELD vs PROPOSED COMPLEX!) ====================
+  // ==================== 4. EXACT CENTRAL LOT 130.0m × 76.0m (x=[-38,+38], y=[-65,+65]) ====================
   if(CAT_VIS.center){
     const oLoop=roundedRectLoop(0, 0, 38.0, 65.0, 5.8, 7);
     pushRingStrip(oLoop.map(()=>[0,0]), oLoop, 0.0, 0.18, [0.84,0.85,0.87], 3);
 
     if(ST.mode === "existing"){
-      // REAL-WORLD EXISTING CONDITION (matching final_step_50.png 1:1): Grass-and-sand fenced soccer field!
       pushBox(0, 0, 0.18, 69.0, 122.0, 0.08, [0.46,0.52,0.28], 12);
-      // Perimeter low curb & white fence posts around field
       for(let fy=-60;fy<=60;fy+=10){
         pushBox(-34.8, fy, 0.18, 0.16, 0.16, 1.4, [0.88,0.90,0.92], 6);
         pushBox( 34.8, fy, 0.18, 0.16, 0.16, 1.4, [0.88,0.90,0.92], 6);
       }
-      // Existing white soccer goalposts visible in flycam
-      for(const [gx,gy] of [[-31, -28],[31, -28],[-31, 22],[31, 22]]){
+      for(const [gx,gy] of [[-31,-28],[31,-28],[-31,22],[31,22]]){
         pushBox(gx, gy-2.4, 0.26, 0.12, 0.12, 2.2, [0.96,0.97,0.99], 6);
         pushBox(gx, gy+2.4, 0.26, 0.12, 0.12, 2.2, [0.96,0.97,0.99], 6);
         pushBox(gx, gy, 2.46, 0.12, 4.9, 0.12, [0.96,0.97,0.99], 6);
       }
     } else {
-      // PROPOSED 130m × 76m SPORTS & EVENT COMPLEX DROPPED RIGHT INTO THE REAL CAMPUS!
       const zW=0.18, zT=0.30, zC=0.34;
-      // U-shaped 4-lane Red Tartan Track
       const inP=uTrackPath(0,10), outP=uTrackPath(4.8,10);
       pushRingStrip(inP, outP, zT-0.08, zT, [0.84,0.26,0.20], 2, false);
       for(let l=0;l<=4;l++){
         const off=l*1.2;
         pushRingStrip(uTrackPath(off-0.05,10), uTrackPath(off+0.05,10), zT, zT+0.015, [0.98,0.99,1.0], 8, false);
       }
-      // Football Pitch (South: Y=-51..-22)
       pushBox(0, -36.5, zC-0.08, 50.0, 29.0, 0.08, [0.16,0.68,0.22], 1);
       const WHT=[0.98,0.99,1.0], YEL=[0.96,0.88,0.16], lw=0.16, zl=zC+0.02;
       const rectL=(cx,cy,dx,dy,col)=>{pushBox(cx,cy+dy/2,zl,dx,lw,0.01,col,8);pushBox(cx,cy-dy/2,zl,dx,lw,0.01,col,8);pushBox(cx-dx/2,cy,zl,lw,dy,0.01,col,8);pushBox(cx+dx/2,cy,zl,lw,dy,0.01,col,8);};
@@ -733,26 +714,21 @@ function buildScene(){
       pushArcLine(0,-36.5,4.6,0,Math.PI*2,lw,zl+0.01,WHT,8,24);
       rectL(-19.2,-36.5,7.6,14.8,WHT); rectL(19.2,-36.5,7.6,14.8,WHT);
       for(const gx of [-23.1,23.1]){pushBox(gx,-36.5,zC+1.1,1.6,5.4,2.2,[0.96,0.97,0.99],5);}
-      // Flower divider hedge
       pushBox(0,-20.5,zW,50.4,2.2,0.45,[0.20,0.54,0.20],7);
-      // Blue Multi-Purpose Court (Center: Y=-19..+10)
       pushBox(0, -4.5, zC-0.08, 50.0, 29.0, 0.08, [0.14,0.46,0.88], 11);
       rectL(0,-4.5,47,26.2,WHT);
       pushBox(-20.4,-4.5,zC+0.01,6.2,5.2,0.01,[0.88,0.40,0.16],11);
       pushBox( 20.4,-4.5,zC+0.01,6.2,5.2,0.01,[0.88,0.40,0.16],11);
       rectL(0,-4.5,17.6,23.0,YEL); pushBox(0,-4.5,zC+1.5,0.06,20.0,1.1,[0.98,0.99,1.0],5);
-      // Stepped Amphitheater (Y=+24..+39, sloping down toward North Stage!)
       for(let t=0;t<7;t++){
         const yP=26.0+t*1.75, hS=0.22*(7-t);
         pushBox(0,yP,zW,22.4,1.72,hS,[0.84,0.86,0.88],0);
       }
-      // 02 KTX&ĐTĐH Official Logo Monuments (Q2: 0..0.5, 0.5..1.0)
       [-16.2, 16.2].forEach(mx=>{
         pushArcLine(mx,36.5,3.2,0,Math.PI*2,0.75,zW+0.2,[0.22,0.56,0.22],7,18);
         pushBox(mx,36.8,zW+0.5,5.2,0.5,4.0,[0.94,0.95,0.97],0);
         pushSignQuad([mx-2.5,36.5,zW+0.55],[mx+2.5,36.5,zW+0.55],[mx+2.5,36.5,zW+4.45],[mx-2.5,36.5,zW+4.45],0.0,0.5,0.5,1.0,10);
       });
-      // Main Arched-Roof Stage ĐHQG-HCM (Q1: 0.5..1.0, 0..0.5)
       pushBox(0, 51.5, zW, 23.5, 12.5, 1.45, [0.20,0.24,0.30], 0);
       [-10.6,10.6].forEach(tx=>pushBox(tx,51.5,zW+1.45,1.2,6.8,7.6,[0.90,0.92,0.95],6));
       for(let i=0;i<14;i++){
@@ -761,7 +737,6 @@ function buildScene(){
         pushQuad([x0,45.5,z0],[x1,45.5,z1],[x1,57.5,z1],[x0,57.5,z0],[0.96,0.97,0.99],0);
       }
       pushSignQuad([-7.7,55.2,zW+2.1],[7.7,55.2,zW+2.1],[7.7,55.2,zW+8.5],[-7.7,55.2,zW+8.5],0.5,0.0,1.0,0.5,9);
-      // 02 WC Pavilions & 02 EV Charging Stations (Q3)
       [-24.2,24.2].forEach(wx=>{
         pushBox(wx,53.5,zW,10.6,6.6,4.2,[0.74,0.52,0.30],0);
         pushBox(wx,53.5,zW+4.1,11.6,7.4,0.45,[0.86,0.88,0.92],0);
@@ -775,112 +750,105 @@ function buildScene(){
     }
   }
 
-  // ==================== 5. CENTRAL FLAGPOLE PARK (CỘT CỜ) & SEMICIRCULAR PLAZA (Y = +79..+208) ====================
+  // ==================== 5. EXACT CENTRAL FLAGPOLE PARK (97.4m × 183.4m, y=[98.7..282.1]) ====================
   if(CAT_VIS.park){
-    const pLoop=roundedRectLoop(0, 134, 37.5, 52.0, 5.0, 6);
-    pushRingStrip(pLoop.map(()=>[0,134]), pLoop, 0.0, 0.22, [0.20,0.48,0.16], 7);
-    // Paved cross & diagonal pedestrian walkways
-    pushBox(0, 134, 0.24, 5.2, 102.0, 0.04, [0.80,0.81,0.83], 3);
-    pushBox(0, 134, 0.24, 74.0, 5.2, 0.04, [0.80,0.81,0.83], 3);
-    // Circular central Flagpole Plaza ("Toàn cảnh" / Cột cờ Khu B)
-    const cPts=[]; for(let i=0;i<24;i++){const a=i/24*Math.PI*2; cPts.push([12.5*Math.cos(a), 134+12.5*Math.sin(a)]);}
-    pushRingStrip(cPts.map(()=>[0,134]), cPts, 0.22, 0.30, [0.86,0.87,0.89], 3);
-    // Central white Flagpole monument + tall 18m pole + red flag
-    pushBox(0, 134, 0.30, 5.2, 5.2, 0.9, [0.92,0.93,0.95], 0);
-    pushTaper(0, 134, 1.2, 0.22, 0, 134, 19.0, 0.08, [0.95,0.96,0.98], 6, 8);
-    pushBox(1.8, 134, 16.5, 3.6, 0.12, 2.2, [0.94,0.14,0.14], 0);
-    // Semicircular D-shaped plaza in front of Cluster BE
-    pushBox(0, 198, 0.0, 108.0, 22.0, 0.16, [0.76,0.78,0.80], 3);
+    const pLoop=roundedRectLoop(0, 190.4, 46.5, 90.0, 5.5, 6);
+    pushRingStrip(pLoop.map(()=>[0,190.4]), pLoop, 0.0, 0.22, [0.20,0.48,0.16], 7);
+    pushBox(0, 190.4, 0.24, 6.0, 178.0, 0.04, [0.80,0.81,0.83], 3);
+    pushBox(0, 190.4, 0.24, 92.0, 6.0, 0.04, [0.80,0.81,0.83], 3);
+    pushBox(0, 145.0, 0.24, 92.0, 4.0, 0.04, [0.80,0.81,0.83], 3);
+    pushBox(0, 235.0, 0.24, 92.0, 4.0, 0.04, [0.80,0.81,0.83], 3);
+    const cPts=[]; for(let i=0;i<24;i++){const a=i/24*Math.PI*2; cPts.push([15.0*Math.cos(a), 190.4+15.0*Math.sin(a)]);}
+    pushRingStrip(cPts.map(()=>[0,190.4]), cPts, 0.22, 0.30, [0.86,0.87,0.89], 3);
+    pushBox(0, 190.4, 0.30, 5.6, 5.6, 0.9, [0.92,0.93,0.95], 0);
+    pushTaper(0, 190.4, 1.2, 0.24, 0, 190.4, 21.0, 0.09, [0.95,0.96,0.98], 6, 8);
+    pushBox(2.0, 190.4, 18.2, 4.0, 0.14, 2.4, [0.94,0.14,0.14], 0);
+    // Semicircular stepped amphitheater plaza in front of Cluster BE (y=295..325)
+    pushArcLine(0, 326, 44.0, Math.PI, Math.PI*2, 18.0, 0.26, [0.80,0.82,0.85], 3, 24);
   }
 
-  // ==================== 6–10. ALL 5 REAL KTX KHU B DORMITORY CLUSTERS (22 TOWERS!) ====================
+  // ==================== 6–10. ALL 5 REAL CLUSTERS AT EXACT SURVEYED 1:1 METER FOOTPRINTS! ====================
   const WHT=[0.88,0.90,0.92], SKY=[0.80,0.88,0.94], TEAL=[0.14,0.34,0.44], BLU_ROOF=[0.66,0.82,0.92];
   const CREAM=[0.89,0.84,0.74], TAN=[0.66,0.52,0.38], CYAN=[0.12,0.72,0.90], NAVY=[0.10,0.26,0.48];
   const SAGE=[0.74,0.79,0.72], GREY=[0.76,0.79,0.82];
 
-  // 6. CLUSTER BA (Foreground Left: BA1–BA5)
+  // 6. CLUSTER BA (Exact DXF coordinates & dimensions!)
   if(CAT_VIS.ba){
-    addDormTower(-78, -68, 22, 42, 12, SKY,  TEAL, BLU_ROOF); // BA1
-    addDormTower(-78, -16, 22, 40, 12, SKY,  TEAL, BLU_ROOF); // BA2 (BQL_BA)
-    // 1-story light-green/cream service link podium between BA1 & BA2
-    pushBox(-65, -42, 0.16, 7.5, 62.0, 4.4, [0.74,0.86,0.76], 0);
-    addDormTower(-80,  38, 22, 42, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // BA3 (yellow core!)
-    addDormTower(-126,-44, 22, 44, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // BA4
-    addDormTower(-126, 20, 22, 44, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // BA5
+    addDormTower( -99.2, -86.2, 29.7, 35.5, 12, SKY,  TEAL, BLU_ROOF); // A1 (half of joined 73.2m A1-A2)
+    addDormTower( -99.2, -49.6, 29.7, 35.5, 12, SKY,  TEAL, BLU_ROOF); // A2 (BQL_BA)
+    pushBox(-83.0, -67.9, 0.16, 6.5, 72.0, 4.4, [0.74,0.86,0.76], 0);  // Ground-floor service link
+    addDormTower(-101.6,  26.1, 27.3, 63.8, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // A3 (27.3x63.8m)
+    addDormTower(-143.6, -73.2, 28.5, 62.7, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // A4 (28.5x62.7m)
+    addDormTower(-143.1,  26.1, 27.4, 63.8, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // A5 (27.4x63.8m)
   }
 
-  // 7. CLUSTER BB (Foreground Right: B01–B05)
+  // 7. CLUSTER BB (Exact DXF coordinates + rotated B4 68.9x29.0m + Sân đa năng Khu B5 46.3x40.6m!)
   if(CAT_VIS.bb){
-    addDormTower( 86, -64, 28, 42, 12, WHT,   TEAL, BLU_ROOF);                                    // B01 (iconic front-right white!)
-    addDormTower( 80,  -8, 24, 38, 10, CREAM, TAN,  [0.86,0.76,0.66], {pentCol:[0.82,0.56,0.40]});// B02 (10F warm cream/beige BQL_BB!)
-    addDormTower( 80,  46, 22, 42, 12, GREY,  TEAL, [0.84,0.86,0.88], {yellowCore:'W'});          // B03 (yellow core!)
-    addDormTower(138, -56, 24, 40, 12, CYAN,  NAVY, [0.16,0.68,0.88], {yellowCore:'S'});          // B04 (bright cyan tower!)
-    addDormTower(138,  30, 24, 44, 12, GREY,  TEAL, [0.84,0.86,0.88], {yellowCore:'W'});          // B05 (yellow core!)
+    addDormTower( 94.4, -89.9, 32.0, 31.3, 12, WHT,   TEAL, BLU_ROOF);                                    // B1 (32.0x31.3m)
+    addDormTower( 94.4, -44.6, 32.0, 38.3, 10, CREAM, TAN,  [0.86,0.76,0.66], {pentCol:[0.82,0.56,0.40]});// B2 (32.0x38.3m, 10F!)
+    addDormTower( 96.2,  21.5, 30.8, 68.5, 12, GREY,  TEAL, [0.84,0.86,0.88], {yellowCore:'W'});          // B3 (30.8x68.5m)
+    addDormTower(160.4, -91.1, 68.9, 29.0, 12, CYAN,  NAVY, [0.16,0.68,0.88], {yellowCore:'S'});          // B4 (68.9x29.0m rotated!)
+    addDormTower(179.4,  21.5, 30.9, 68.5, 12, GREY,  TEAL, [0.84,0.86,0.88], {yellowCore:'W'});          // B5 (30.9x68.5m)
+    // Sân đa năng Khu B5 right in the exact surveyed courtyard (cx=146.7, cy=-47.0, 46.3x40.6m!)
+    pushBox(146.7, -47.0, 0.22, 46.3, 40.6, 0.08, [0.14,0.46,0.86], 11);
+    pushBox(146.7, -47.0, 0.31, 42.0, 0.18, 0.01, [0.98,0.99,1.0], 8);
   }
 
-  // 8. CLUSTER BC (Mid-Rear Left: C01–C05)
+  // 8. CLUSTER BC (Exact DXF coordinates: C1-C2 74.3m, C3-C4 75.5m, C5-C6 117.3m sage green!)
   if(CAT_VIS.bc){
-    addDormTower(-78, 106, 22, 38, 12, SKY,  TEAL, BLU_ROOF); // C01
-    addDormTower(-78, 156, 22, 38, 12, SKY,  TEAL, BLU_ROOF); // C02
-    addDormTower(-124,168, 24, 38, 12, WHT,  TEAL, [0.82,0.85,0.88]); // C03
-    addDormTower(-122,114, 22, 36, 12, SAGE, [0.34,0.42,0.36], [0.76,0.80,0.74]); // C04 (sage green!)
-    addDormTower(-154,102, 22, 36, 12, SAGE, [0.34,0.42,0.36], [0.76,0.80,0.74]); // C05 (sage green!)
+    addDormTower(-101.6, 144.0, 34.5, 74.3, 12, SKY,  TEAL, BLU_ROOF); // C1–C2 joined
+    addDormTower(-101.6, 231.6, 34.5, 75.5, 12, SKY,  TEAL, BLU_ROOF); // C3–C4 joined
+    addDormTower(-153.8, 208.4, 46.3,117.3, 12, SAGE, [0.34,0.42,0.36], [0.76,0.80,0.74]); // C5–C6 sage green!
   }
 
-  // 9. CLUSTER BD (Mid-Rear Right: D02–D06)
+  // 9. CLUSTER BD (Exact DXF coordinates: D2 cyan 33.3x38.3m, D3-D4 75.5m, D5-D6 117.3m!)
   if(CAT_VIS.bd){
-    addDormTower( 78, 114, 24, 34, 12, CYAN, NAVY, [0.14,0.68,0.92], {yellowCore:'S'}); // D02 (iconic cyan corner tower!)
-    addDormTower( 78, 166, 24, 38, 12, WHT,  TEAL, [0.82,0.85,0.88]); // D03
-    addDormTower(120, 178, 24, 38, 12, WHT,  TEAL, [0.82,0.85,0.88]); // D04
-    addDormTower(126, 118, 24, 40, 12, GREY, TEAL, [0.78,0.82,0.86]); // D05
-    addDormTower(156, 112, 22, 38, 12, GREY, TEAL, [0.78,0.82,0.86]); // D06
+    addDormTower( 99.8, 162.0, 33.3, 38.3, 12, CYAN, NAVY, [0.14,0.68,0.92], {yellowCore:'S'}); // D2 iconic cyan!
+    addDormTower( 95.6, 231.6, 34.4, 75.5, 12, WHT,  TEAL, [0.82,0.85,0.88]);                   // D3–D4
+    addDormTower(170.4, 208.4, 51.0,117.3, 12, GREY, TEAL, [0.78,0.82,0.86]);                   // D5–D6
   }
 
-  // 10. CLUSTER BE (Monumental 16-Story Polychrome Focal Landmark at Far North End!)
+  // 10. CLUSTER BE (16-Story Polychrome Focal Terminus + Y-shaped 3-wing E1/G1 + C-shaped F1/F2!)
   if(CAT_VIS.be){
-    const by=228, hB=7.2, hU=45.0, hT=hB+hU;
-    // Continuous 2-story dark teal podium base
-    pushBox(0, by, 0.16, 66.5, 22.5, hB, TEAL, 13);
-    // Symmetrical polychrome 16-story facade bands: Yellow outer -> Cyan mid -> Coral-Red center!
-    pushBox(-27.5, by, 0.16+hB, 11.0, 22.0, hU, [0.96,0.86,0.16], 14); // Outer Left Yellow
-    pushBox( 27.5, by, 0.16+hB, 11.0, 22.0, hU, [0.96,0.86,0.16], 14); // Outer Right Yellow
-    pushBox(-16.5, by, 0.16+hB, 11.0, 22.0, hU, [0.14,0.76,0.90], 14); // Mid Left Cyan
-    pushBox( 16.5, by, 0.16+hB, 11.0, 22.0, hU, [0.14,0.76,0.90], 14); // Mid Right Cyan
-    pushBox( -5.5, by, 0.16+hB, 11.0, 22.0, hU, [0.92,0.28,0.34], 14); // Center-Left Coral Red
-    pushBox(  5.5, by, 0.16+hB, 11.0, 22.0, hU, [0.92,0.28,0.34], 14); // Center-Right Coral Red
-    // Center dark-teal seam + continuous cyan/teal roof crown
-    pushBox(0, by-10.8, 0.16+hB, 1.6, 1.2, hU+1.5, TEAL, 0);
-    pushBox(0, by, 0.16+hT, 67.2, 23.0, 1.8, [0.12,0.58,0.76], 0);
-    pushBox(0, by, 0.16+hT+1.7, 65.0, 20.5, 0.25, [0.76,0.84,0.90], 0);
-    // Flanking E01 & E04 background wings
-    addDormTower(-66, 224, 24, 30, 14, WHT, TEAL, BLU_ROOF);
-    addDormTower( 66, 224, 24, 30, 14, WHT, TEAL, BLU_ROOF);
+    const by=326, hB=7.2, hU=45.5, hT=hB+hU;
+    pushBox(0, by, 0.16, 72.5, 24.5, hB, TEAL, 13);
+    pushBox(-30.0, by, 0.16+hB, 12.0, 24.0, hU, [0.96,0.86,0.16], 14); // Yellow outer L
+    pushBox( 30.0, by, 0.16+hB, 12.0, 24.0, hU, [0.96,0.86,0.16], 14); // Yellow outer R
+    pushBox(-18.0, by, 0.16+hB, 12.0, 24.0, hU, [0.14,0.76,0.90], 14); // Cyan mid L
+    pushBox( 18.0, by, 0.16+hB, 12.0, 24.0, hU, [0.14,0.76,0.90], 14); // Cyan mid R
+    pushBox( -6.0, by, 0.16+hB, 12.0, 24.0, hU, [0.92,0.28,0.34], 14); // Coral-Red center L
+    pushBox(  6.0, by, 0.16+hB, 12.0, 24.0, hU, [0.92,0.28,0.34], 14); // Coral-Red center R
+    pushBox(0, by-11.8, 0.16+hB, 1.8, 1.2, hU+1.5, TEAL, 0);
+    pushBox(0, by, 0.16+hT, 73.2, 25.0, 1.8, [0.12,0.58,0.76], 0);
+    pushBox(0, by, 0.16+hT+1.7, 71.0, 22.5, 0.25, [0.76,0.84,0.90], 0);
+    // Flanking surveyed Y-wing / C-wing towers E1 (-119,340), G1 (+117,340), F1 (+42,420), F2 (-42,420)
+    addDormTower(-119.1, 340.4, 42.0, 44.0, 14, WHT, TEAL, BLU_ROOF);
+    addDormTower( 116.7, 340.4, 42.0, 44.0, 14, WHT, TEAL, BLU_ROOF);
+    addDormTower( -41.6, 420.2, 46.0, 42.0, 14, SKY, TEAL, BLU_ROOF);
+    addDormTower(  41.6, 420.2, 46.0, 42.0, 14, SKY, TEAL, BLU_ROOF);
   }
 
-  // ==================== 11. LUSH CAMPUS SHADE TREES (AVENUES, CENTRAL PARK & COURTYARDS) ====================
+  // ==================== 11. LUSH CAMPUS SHADE TREES ====================
   if(CAT_VIS.trees){
     const tPts=[];
-    // Continuous shade trees lining BOTH sides of Left & Right main avenues
-    for(let y=-62;y<=182;y+=14.5){
-      tPts.push([-37.0,y,0.18],[37.0,y,0.18],[-55.5,y,0.18],[55.5,y,0.18]);
+    for(let y=-62;y<=275;y+=16.5){
+      tPts.push([-43.5,y,0.18],[43.5,y,0.18],[-68.5,y,0.18],[65.5,y,0.18]);
     }
-    // Dense mature tropical tree canopy inside Central Flagpole Park (avoiding walkways & flagpole ring)
-    for(let y=88;y<=176;y+=12.5){
-      for(const x of [-28,-16,16,28]){
-        if(Math.hypot(x, y-134)>15.5) tPts.push([x+(y%7)*0.4, y, 0.22]);
+    for(let y=108;y<=268;y+=16.0){
+      for(const x of [-34,-18,18,34]){
+        if(Math.hypot(x, y-190.4)>18.5) tPts.push([x+(y%7)*0.4, y, 0.22]);
       }
     }
-    // Exterior boulevard & courtyard trees
-    for(let x=-150;x<=150;x+=22){
-      if(Math.abs(x)>48) tPts.push([x, -118, 0.16]);
-      tPts.push([x, -160, 0.0]);
+    for(let x=-170;x<=170;x+=24){
+      if(Math.abs(x)>42) tPts.push([x, -114, 0.16]);
+      tPts.push([x, -154, 0.0]);
     }
     const leafCols=[[0.14,0.44,0.14],[0.19,0.52,0.18],[0.26,0.58,0.20],[0.32,0.64,0.22]];
     tPts.forEach(([tx,ty,tz], idx)=>{
-      const sc=0.95+((idx*37)%100)/220, th=2.8*sc;
+      const sc=0.98+((idx*37)%100)/210, th=2.8*sc;
       pushTaper(tx,ty,tz, 0.24*sc, tx,ty,tz+th, 0.14*sc, [0.38,0.28,0.19], 0, 5);
-      pushEllip(tx,ty,tz+th+1.6*sc, 2.7*sc,2.6*sc,1.7*sc, leafCols[idx%4], 7, 4, 6);
-      pushEllip(tx+0.9*sc,ty-0.7*sc,tz+th+2.4*sc, 1.8*sc,1.8*sc,1.3*sc, leafCols[(idx+2)%4], 7, 3, 6);
+      pushEllip(tx,ty,tz+th+1.6*sc, 2.8*sc,2.7*sc,1.75*sc, leafCols[idx%4], 7, 4, 6);
+      pushEllip(tx+0.9*sc,ty-0.7*sc,tz+th+2.4*sc, 1.9*sc,1.9*sc,1.35*sc, leafCols[(idx+2)%4], 7, 3, 6);
     });
   }
 
@@ -903,7 +871,7 @@ const PRESETS={
 };
 const ST={
   mode:"existing", // "existing" | "proposed"
-  yaw:-1.5708, pitch:0.44, dist:250, tx:0, ty:20, tz:8,
+  yaw:-1.5708, pitch:0.42, dist:275, tx:0, ty:55, tz:12,
   preset:"morning", sunAz:132, sunEl:54, exp:0.98,
   cutX:1, cutY:1, showLabels:true, relax:false, activeDrawer:null
 };
@@ -948,13 +916,15 @@ function project(vp,p){
 }
 
 const LABELS=[
-  {p:[0,-124,10.5], t:"Cổng chính Khu B"},
-  {p:[-78,-16,44],  t:"Cụm BA (BA1–BA5)"},
-  {p:[ 80, -8,38],  t:"Cụm BB (B01–B05)"},
-  {p:[-78,132,44],  t:"Cụm BC (C01–C05)"},
-  {p:[ 78,114,44],  t:"Cụm BD (D02–D06)"},
-  {p:[  0,228,59],  t:"Cụm BE (16T Đa sắc)"},
-  {p:[  0,134,21],  t:"Cột cờ Trung tâm"}
+  {p:[0,-119.8,10.5],  t:"Cổng chính Khu B (35.6m)"},
+  {p:[0,0,4.0],        t:"Lô trung tâm 130×76m"},
+  {p:[-99,-68,45],     t:"Cụm BA (A1–A5)"},
+  {p:[ 94,-45,42],     t:"Cụm BB (B1–B5)"},
+  {p:[146.7,-47,4],    t:"Sân đa năng B5 (46×41m)"},
+  {p:[-102,188,45],    t:"Cụm BC (C1–C6)"},
+  {p:[100,162,45],     t:"Cụm BD (D2–D6)"},
+  {p:[  0,190.4,24],   t:"Cột cờ (CV 183×97m)"},
+  {p:[  0,326,60],     t:"Cụm BE (16T Đa sắc)"}
 ];
 
 function drawHUD(vp){
@@ -987,10 +957,10 @@ function draw(now){
   const pr=PRESETS[ST.preset];
   const az=ST.sunAz*Math.PI/180, el=ST.sunEl*Math.PI/180;
   const sunDir=[Math.cos(el)*Math.cos(az), Math.cos(el)*Math.sin(az), Math.sin(el)];
-  const cutMax=[ST.cutX>=0.999?999:-190+ST.cutX*380, ST.cutY>=0.999?999:-165+ST.cutY*425, 999];
+  const cutMax=[ST.cutX>=0.999?999:-220+ST.cutX*440, ST.cutY>=0.999?999:-165+ST.cutY*620, 999];
 
-  // Shadow pass (2K Depth)
-  const lVP=mat4Mul(mat4Ortho(-215,215,-225,225,10,640), mat4LookAt([sunDir[0]*280,45+sunDir[1]*280,sunDir[2]*280],[0,45,0],[0,0,1]));
+  // Shadow pass (2K Depth covering full surveyed KTX Khu B)
+  const lVP=mat4Mul(mat4Ortho(-260,260,-300,300,10,850), mat4LookAt([sunDir[0]*340,120+sunDir[1]*340,sunDir[2]*340],[0,120,0],[0,0,1]));
   gl.bindFramebuffer(gl.FRAMEBUFFER,shFBO); gl.viewport(0,0,SH_SIZE,SH_SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
   gl.useProgram(shProg); gl.uniformMatrix4fv(SHU.lightVP,false,lVP); gl.uniform3fv(SHU.cutMax,cutMax);
   gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
@@ -999,7 +969,7 @@ function draw(now){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,glCanvas.width,glCanvas.height); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const cp=Math.cos(ST.pitch),sp=Math.sin(ST.pitch),cy=Math.cos(ST.yaw),sy=Math.sin(ST.yaw);
   const eye=[ST.tx+ST.dist*cp*cy, ST.ty+ST.dist*cp*sy, ST.tz+ST.dist*sp];
-  const vp=mat4Mul(mat4Persp(Math.PI/4.0, glCanvas.width/Math.max(1,glCanvas.height), 1.0, 1400), mat4LookAt(eye,[ST.tx,ST.ty,ST.tz],[0,0,1]));
+  const vp=mat4Mul(mat4Persp(Math.PI/4.0, glCanvas.width/Math.max(1,glCanvas.height), 1.0, 1800), mat4LookAt(eye,[ST.tx,ST.ty,ST.tz],[0,0,1]));
 
   gl.depthMask(false); gl.useProgram(skyProg);
   gl.uniformMatrix4fv(SU.invVP,false,mat4Inv(vp)); gl.uniform3fv(SU.camPos,eye); gl.uniform3fv(SU.sunDir,sunDir);
@@ -1038,14 +1008,14 @@ glCanvas.addEventListener("pointermove",e=>{
     }
   } else if(ptrs.size===2){
     const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
-    if(lastPinch>0) ST.dist=Math.max(25,Math.min(540,ST.dist*(lastPinch/Math.max(1,d))));
+    if(lastPinch>0) ST.dist=Math.max(25,Math.min(760,ST.dist*(lastPinch/Math.max(1,d))));
     lastPinch=d;
   }
 });
 const clearPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)lastPinch=0;};
 glCanvas.addEventListener("pointerup",clearPtr); glCanvas.addEventListener("pointercancel",clearPtr);
 glCanvas.addEventListener("contextmenu",e=>e.preventDefault());
-glCanvas.addEventListener("wheel",e=>{e.preventDefault();ST.dist=Math.max(25,Math.min(540,ST.dist*(1+Math.sign(e.deltaY)*0.1)));},{passive:false});
+glCanvas.addEventListener("wheel",e=>{e.preventDefault();ST.dist=Math.max(25,Math.min(760,ST.dist*(1+Math.sign(e.deltaY)*0.1)));},{passive:false});
 
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("on"),2400);}
 
@@ -1060,20 +1030,20 @@ document.getElementById("btnExisting").onclick=()=>setMode("existing");
 document.getElementById("btnProposed").onclick=()=>setMode("proposed");
 
 const CAMPUS_INFO=[
-  { zone:"Cổng chính Khu B", qty:"01 cổng + 02 nhà bảo vệ", spec:"Cổng cánh V 5 thanh lam xanh coban, tường đá granite nâu chữ vàng 'KÝ TÚC XÁ KHU B', 2 mái xanh dương & đảo 5 cột cờ" },
-  { zone:"Lô trung tâm 130×76m", qty:"9,880 m²", spec:"Hiện trạng: Sân cỏ/đất nện bóng đá · Quy hoạch mới: Sân bóng đá + Sân đa năng xanh + Đường chạy 4 làn + Sân khấu ĐHQG-HCM + 2 WC + 2 Trạm sạc EV" },
-  { zone:"Công viên Cột cờ", qty:"7,950 m²", spec:"Công viên cây xanh trung tâm, đường dạo bộ hướng tâm, quảng trường tròn Cột cờ Khu B & sân bán nguyệt trước cụm BE" },
-  { zone:"Cụm nhà BA (Trái trước)", qty:"05 tòa (BA1–BA5)", spec:"12 tầng · BA1–BA2 trắng xanh có đế xanh đậm & khối dịch vụ nối tầng trệt; BA3–BA5 lõi thang màu vàng mái cam nổi bật" },
-  { zone:"Cụm nhà BB (Phải trước)", qty:"05 tòa (B01–B05)", spec:"10–12 tầng · B01 trắng viền xanh, B02 10 tầng màu kem ấm (BQL_BB), B03 & B05 lõi vàng, B04 màu xanh dương nổi bật" },
-  { zone:"Cụm nhà BC (Trái sau)", qty:"05 tòa (C01–C05)", spec:"12 tầng · C01–C03 trắng xanh viền cổ vịt, C04–C05 màu xanh rêu nhạt đối xứng" },
-  { zone:"Cụm nhà BD (Phải sau)", qty:"05 tòa (D02–D06)", spec:"12 tầng · Điểm nhấn D02 góc đại lộ màu xanh cyan tươi có dải vàng đứng, D03–D06 màu trắng xám" },
-  { zone:"Cụm nhà BE (Đỉnh trục Bắc)", qty:"04 tòa (E01–E04)", spec:"14–16 tầng · Tòa đôi biểu tượng E02–E03 cao 16 tầng mặt đứng đa sắc Vàng – Xanh Cyan – Đỏ San hô chốt cuối trục đại lộ" }
+  { zone:"Cổng chính Khu B", qty:"35.6m × 7.4m", spec:"Chuẩn 1:1 khảo sát CAD · Cổng cánh V 5 thanh lam xanh coban, tường đá granite nâu chữ vàng 'KÝ TÚC XÁ KHU B', 2 mái bảo vệ xanh dương (X=±29.5m) & 2 đảo cỏ 33.2×27.8m + bục 5 cột cờ" },
+  { zone:"Lô trung tâm 130×76m", qty:"130.0m × 76.0m (9,880 m²)", spec:"Hiện trạng: Sân cỏ/đất nện bóng đá · Quy hoạch mới: Sân bóng đá + Sân đa năng xanh + Đường chạy 4 làn + Sân khấu ĐHQG-HCM + 2 WC + 2 Trạm sạc EV" },
+  { zone:"Công viên Cột cờ", qty:"183.4m × 97.4m (17,863 m²)", spec:"Công viên cây xanh trung tâm chuẩn đo vẽ CAD, quảng trường tròn Cột cờ tại Y=+190.4m & sân bán nguyệt trước cụm BE" },
+  { zone:"Cụm nhà BA (Trái trước)", qty:"05 tòa (A1–A5)", spec:"A1–A2 ghép 29.7×73.2m (12T) có khối dịch vụ nối tầng trệt; A3 (27.3×63.8m), A4 (28.5×62.7m), A5 (27.4×63.8m) lõi thang vàng" },
+  { zone:"Cụm nhà BB (Phải trước)", qty:"05 tòa + Sân B5", spec:"B1 (32.0×31.3m, 12T), B2 (32.0×38.3m, 10T kem ấm), B3 (30.8×68.5m), B4 xoay ngang (68.9×29.0m xanh cyan), B5 (30.9×68.5m) + Sân đa năng B5 (46.3×40.6m)" },
+  { zone:"Cụm nhà BC (Trái sau)", qty:"06 tòa ghép (C1–C6)", spec:"C1–C2 (34.5×74.3m), C3–C4 (34.5×75.5m) trắng xanh viền cổ vịt; C5–C6 (46.3×117.3m) màu xanh rêu nhạt" },
+  { zone:"Cụm nhà BD (Phải sau)", qty:"05 tòa (D2–D6)", spec:"Điểm nhấn D2 (33.3×38.3m) màu xanh cyan tươi có dải vàng đứng, D3–D4 (34.4×75.5m), D5–D6 (51.0×117.3m)" },
+  { zone:"Cụm BE, E1, G1, F1–F2", qty:"05 khối cuối trục Bắc", spec:"Tòa đôi 16T đa sắc BE (72.5×24.5m tại Y=+326m: Vàng – Cyan – Đỏ San hô) kẹp bởi E1/G1 (Y=+340m) và F1/F2 (Y=+420m)" }
 ];
 
 function openInfo(){
   document.querySelectorAll(".ov").forEach(n=>n.remove());
   const ov=document.createElement("div"); ov.className="ov";
-  ov.innerHTML=`<div class="modal"><div class="modal-hd"><h2>🏢 Hiện Trạng Kiến Trúc KTX Khu B — Cổng Chính ĐHQG-HCM (Từ Flycam 360°)</h2>
+  ov.innerHTML=`<div class="modal"><div class="modal-hd"><h2>🏢 Hiện Trạng Kiến Trúc KTX Khu B — Tỷ Lệ 1:1 Khảo Sát CAD ĐHQG-HCM</h2>
     <button class="xbtn">×</button></div>
     <div class="modal-bd"><table class="boq">
       <thead><tr><th>Phân khu</th><th>Quy mô</th><th>Đặc điểm kiến trúc thực tế tái dựng</th></tr></thead>
@@ -1139,11 +1109,11 @@ function renderDrawer(){
       <button class="bt ${ST.showLabels?"pri":""}" id="bLbl">${ST.showLabels?"✓ Nhãn phân khu":"Hiện nhãn"}</button>
     </div>`;
     const ps={
-      flycam:{yaw:-1.5708,pitch:0.44,dist:250,tx:0,ty:20,tz:8},
-      gate:{yaw:-1.5708,pitch:0.14,dist:56,tx:0,ty:-120,tz:4.2},
+      flycam:{yaw:-1.5708,pitch:0.42,dist:275,tx:0,ty:55,tz:12},
+      gate:{yaw:-1.5708,pitch:0.15,dist:54,tx:0,ty:-116,tz:4.2},
       center:{yaw:-1.5708,pitch:0.55,dist:150,tx:0,ty:-2,tz:2},
-      be:{yaw:-1.5708,pitch:0.26,dist:135,tx:0,ty:175,tz:16},
-      top:{yaw:-1.5708,pitch:1.47,dist:440,tx:0,ty:45,tz:0}
+      be:{yaw:-1.5708,pitch:0.25,dist:165,tx:0,ty:255,tz:18},
+      top:{yaw:-1.5708,pitch:1.47,dist:620,tx:0,ty:120,tz:0}
     };
     d.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{Object.assign(ST,ps[b.dataset.v]);ST.relax=false;renderDock();});
     d.querySelector("#bLbl").onclick=()=>{ST.showLabels=!ST.showLabels;renderDrawer();};
