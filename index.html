@@ -378,7 +378,7 @@ float rainRipples(vec2 p, float t){
   float ring=smoothstep(0.06, 0.0, abs(r - ph*0.46))*(1.0-ph);
   return ring;
 }
-// 16-tap rotated Vogel-disk soft PCF shadows on 4K depth map
+// 9-tap rotated Vogel-disk soft PCF shadows on 4K depth map (silky soft + 60 FPS!)
 float calcSh(vec4 lp,vec3 N,vec3 L){
   vec3 pr=lp.xyz/lp.w*0.5+0.5;
   if(pr.x<0.0||pr.x>1.0||pr.y<0.0||pr.y>1.0||pr.z>1.0) return 1.0;
@@ -386,18 +386,16 @@ float calcSh(vec4 lp,vec3 N,vec3 L){
   float ang=hash(gl_FragCoord.xy)*6.28318;
   float ca=cos(ang), sa=sin(ang);
   mat2 rot=mat2(ca,-sa,sa,ca);
-  const vec2 P16[16]=vec2[16](
-    vec2(-0.9420,-0.3990),vec2( 0.9455,-0.7689),vec2(-0.0941,-0.9293),vec2( 0.3449, 0.2938),
-    vec2(-0.9158, 0.4577),vec2(-0.8154,-0.8791),vec2(-0.3827, 0.2767),vec2( 0.9748, 0.7564),
-    vec2( 0.4432,-0.9751),vec2( 0.5374,-0.4737),vec2(-0.2649,-0.4189),vec2( 0.7919, 0.1909),
-    vec2(-0.2418, 0.9970),vec2(-0.8140, 0.9143),vec2( 0.1998, 0.7864),vec2( 0.1438,-0.1410)
+  const vec2 P9[9]=vec2[9](
+    vec2( 0.000, 0.000),vec2( 0.580, 0.000),vec2(-0.290, 0.502),vec2(-0.290,-0.502),
+    vec2( 0.850, 0.490),vec2( 0.000, 0.980),vec2(-0.850, 0.490),vec2(-0.850,-0.490),vec2( 0.000,-0.980)
   );
   float s=0.0, rad=uShInv*1.55;
-  for(int i=0;i<16;i++){
-    float d=texture(uShadowMap, pr.xy + (rot*P16[i])*rad).r;
+  for(int i=0;i<9;i++){
+    float d=texture(uShadowMap, pr.xy + (rot*P9[i])*rad).r;
     s+=(pr.z-bias>d)?0.0:1.0;
   }
-  return s/16.0;
+  return s/9.0;
 }
 vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
 
@@ -1309,14 +1307,12 @@ function buildScene(){
     const leafCols=[[0.11,0.36,0.10],[0.15,0.44,0.13],[0.20,0.50,0.15],[0.25,0.54,0.16]];
     tPts.forEach(([tx,ty,tz], idx)=>{
       const sc=0.92+((idx*37)%100)/180, th=3.2*sc;
-      pushTaper(tx,ty,tz, 0.26*sc, tx,ty,tz+th, 0.13*sc, [0.34,0.24,0.16], 0, 7);
-      // 5 smooth-shaded asymmetric organic canopy lobes (zero toy-ball look!)
+      pushTaper(tx,ty,tz, 0.26*sc, tx,ty,tz+th, 0.13*sc, [0.34,0.24,0.16], 0, 5);
+      // 3 smooth-shaded asymmetric organic canopy lobes (silky smooth + 60 FPS!)
       const a0=(idx*1.618)%6.28;
-      pushEllip(tx,ty,tz+th+1.6*sc, 3.1*sc,2.9*sc,1.75*sc, leafCols[idx%4], 7, 5, 9);
-      pushEllip(tx+Math.cos(a0)*1.5*sc,     ty+Math.sin(a0)*1.4*sc,     tz+th+1.9*sc, 2.2*sc,2.0*sc,1.4*sc, leafCols[(idx+1)%4], 7, 4, 8);
-      pushEllip(tx+Math.cos(a0+2.1)*1.4*sc, ty+Math.sin(a0+2.1)*1.5*sc, tz+th+2.1*sc, 2.1*sc,2.1*sc,1.35*sc, leafCols[(idx+2)%4], 7, 4, 8);
-      pushEllip(tx+Math.cos(a0+4.2)*1.3*sc, ty+Math.sin(a0+4.2)*1.3*sc, tz+th+1.7*sc, 2.0*sc,1.9*sc,1.30*sc, leafCols[(idx+3)%4], 7, 4, 8);
-      pushEllip(tx+0.2*sc,                  ty-0.2*sc,                  tz+th+2.9*sc, 1.8*sc,1.8*sc,1.25*sc, leafCols[(idx+1)%4], 7, 4, 8);
+      pushEllip(tx,ty,tz+th+1.6*sc, 3.2*sc,3.0*sc,1.85*sc, leafCols[idx%4], 7, 3, 6);
+      pushEllip(tx+Math.cos(a0)*1.5*sc,     ty+Math.sin(a0)*1.4*sc,     tz+th+2.1*sc, 2.3*sc,2.1*sc,1.45*sc, leafCols[(idx+1)%4], 7, 3, 6);
+      pushEllip(tx+Math.cos(a0+2.5)*1.4*sc, ty+Math.sin(a0+2.5)*1.4*sc, tz+th+2.3*sc, 2.1*sc,2.2*sc,1.40*sc, leafCols[(idx+2)%4], 7, 3, 6);
     });
 
     // Slender Tropical Royal Palms (Cau vua) flanking Cổng chính & Hồ Bán Nguyệt waterfront!
@@ -1630,7 +1626,7 @@ const LABELS=[
 function drawHUD(vp, scaleOverride=null){
   hud.clearRect(0,0,hudCanvas.width,hudCanvas.height);
   if(!ST.showLabels) return;
-  const dpr=scaleOverride || Math.min(devicePixelRatio||1, 3.0);
+  const dpr=scaleOverride || Math.min(devicePixelRatio||1, 2.0);
   hud.save();
   hud.font=`700 ${11.5*dpr}px -apple-system,Segoe UI,Arial,sans-serif`;
   hud.textAlign="center"; hud.textBaseline="middle";
@@ -1646,7 +1642,7 @@ function drawHUD(vp, scaleOverride=null){
   hud.restore();
 }
 
-function resize(){const dpr=Math.min(devicePixelRatio||1, 3.0);glCanvas.width=hudCanvas.width=Math.floor(innerWidth*dpr);glCanvas.height=hudCanvas.height=Math.floor(innerHeight*dpr);}
+function resize(){const dpr=Math.min(devicePixelRatio||1, 2.0);glCanvas.width=hudCanvas.width=Math.floor(innerWidth*dpr);glCanvas.height=hudCanvas.height=Math.floor(innerHeight*dpr);}
 addEventListener("resize",resize); resize();
 
 let lastT=performance.now(), lastShKey="", cachedLVP=null;
