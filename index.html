@@ -424,15 +424,16 @@ void main(){
   } else if(mid==2.0){
     alb*=(0.90+0.18*fbm3(vW.xy*14.0))*(1.0-uRain*0.14); rough=mix(0.56,0.22,uRain); reflMix=uRain*0.28;
   } else if(mid==3.0){
-    // High-definition Terrazzo / Granite plaza paving + wet rain puddles when uRain > 0!
-    vec2 tl=fract(vW.xy/0.90);
-    vec2 fw=max(fwidth(vW.xy/0.90), vec2(0.008));
+    // Realistic warm-weathered Saigon interlocking concrete/granite plaza paving + wet rain puddles
+    vec2 tl=fract(vW.xy/0.95);
+    vec2 fw=max(fwidth(vW.xy/0.95), vec2(0.008));
     float gx=smoothstep(0.025, 0.025+fw.x*1.5, min(tl.x, 1.0-tl.x));
     float gy=smoothstep(0.025, 0.025+fw.y*1.5, min(tl.y, 1.0-tl.y));
-    float tileVar=0.95+0.09*hash(floor(vW.xy/0.90));
-    float specGrain=0.96+0.08*noise(vW.xy*18.0);
-    alb=mix(alb*0.72, alb*tileVar*specGrain, gx*gy);
-    rough=mix(0.75, 0.42, gx*gy);
+    float macroW=0.88+0.18*fbm3(vW.xy*0.032);
+    float tileVar=0.94+0.10*hash(floor(vW.xy/0.95));
+    float specGrain=0.95+0.09*noise(vW.xy*16.0);
+    alb=mix(alb*0.72, alb*tileVar*specGrain, gx*gy)*macroW;
+    rough=mix(0.80, 0.50, gx*gy);
     if(uRain>0.02){
       float pud=smoothstep(0.44, 0.72, fbm3(vW.xy*0.14))*uRain;
       float rip=rainRipples(vW.xy, uTime)*pud;
@@ -443,12 +444,13 @@ void main(){
     }
   } else if(mid==4.0){
     // Photorealistic aggregate asphalt + mirror-slick rain puddles when raining!
-    float agg=fbm3(vW.xy*4.2);
+    float agg=fbm3(vW.xy*3.8);
     float fine=noise(vW.xy*24.0);
-    float laneWear=0.95+0.08*sin(vW.x*0.65)*cos(vW.y*0.04);
-    alb*=(0.84+0.20*agg+0.08*fine)*laneWear;
+    float macro=0.90+0.16*fbm3(vW.xy*0.045);
+    float laneWear=0.94+0.08*sin(vW.x*0.65)*cos(vW.y*0.04);
+    alb*=(0.82+0.20*agg+0.08*fine)*laneWear*macro;
     N=normalize(N + vec3((fine-0.5)*0.05, (agg-0.5)*0.05, 0.0));
-    rough=mix(0.74, 0.56, agg);
+    rough=mix(0.78, 0.58, agg);
     if(uRain>0.02){
       float pud=smoothstep(0.40, 0.70, fbm3(vW.xy*0.16))*uRain;
       float rip=rainRipples(vW.xy, uTime)*pud;
@@ -458,18 +460,24 @@ void main(){
       N=normalize(mix(N, vec3(rip*0.10, -rip*0.10, 1.0), pud));
     }
   } else if(mid==6.0){
-    // Brushed architectural aluminum / painted steel / car clearcoat
-    metal=0.72; rough=0.22; reflMix=0.24;
+    // Brushed architectural aluminum / painted steel / car clearcoat / rooftop inox tanks
+    metal=0.72; rough=0.22; reflMix=0.26;
   } else if(mid==7.0){
-    // Multi-octave tropical leaf-cluster bump shading (sunlit crown tops + cool deep foliage pockets!)
-    float f1=fbm3(vW.xy*1.45 + vW.z*1.35);
-    float f2=noise(vW.xy*5.5 + vW.z*4.8);
-    vec3 leafBump=vec3(f2-0.5, noise(vW.yz*5.2)-0.5, f1-0.5)*0.48;
+    // Photorealistic smooth-shaded lush tropical tree canopy & lawn (deep forest underside + warm sunlit leaf crowns!)
+    float f1=fbm3(vW.xy*0.95 + vW.z*0.90);
+    float f2=noise(vW.xy*4.2 + vW.z*3.8);
+    float f3=noise(vW.xy*12.0 + vW.z*10.0);
+    vec3 leafBump=vec3(f2-0.5, noise(vW.yz*4.6)-0.5, f1-0.5)*0.34;
     N=normalize(N + leafBump);
-    vec3 warmLeaf=alb*vec3(1.16,1.14,0.88);
-    vec3 coolLeaf=alb*vec3(0.56,0.74,0.62);
-    alb=mix(coolLeaf, warmLeaf, clamp(f1*0.85+0.15*f2, 0.0, 1.0))*(1.0-uRain*0.10);
-    rough=mix(0.80, 0.42, uRain);
+    float crownTop=clamp(N.z*0.55 + 0.45, 0.0, 1.0);
+    vec3 sunLeaf=alb*vec3(1.24,1.22,0.82);
+    vec3 midLeaf=alb*vec3(0.84,0.96,0.72);
+    vec3 shadeLeaf=alb*vec3(0.32,0.48,0.34);
+    vec3 lc=mix(shadeLeaf, midLeaf, smoothstep(0.15, 0.65, crownTop*0.65+f1*0.35));
+    lc=mix(lc, sunLeaf, smoothstep(0.58, 0.92, crownTop*0.55+f1*0.30+f3*0.15));
+    alb=lc*(1.0-uRain*0.10);
+    ao*=mix(0.62, 1.0, crownTop);
+    rough=mix(0.84, 0.44, uRain);
   } else if(mid==8.0){
     rough=0.24;
     if(vW.z>3.0) emis=mix(0.65, 4.2, uNight);
@@ -486,69 +494,70 @@ void main(){
     // Ultra-detailed real KTX Khu B mottled grass & sandy soccer field matching flycam photo
     float n1=fbm3(vW.xy*0.042), n2=fbm3(vW.xy*0.16+3.7), n3=noise(vW.xy*2.4);
     float sandPatch=smoothstep(0.35, 0.72, n1*0.64+n2*0.36 + smoothstep(22.0,-58.0,vW.y)*0.22);
-    vec3 grassC=mix(vec3(0.18,0.38,0.11), vec3(0.30,0.52,0.16), n2)*(0.84+0.26*n3);
-    vec3 sandC=mix(vec3(0.68,0.60,0.45), vec3(0.82,0.75,0.60), n3);
+    vec3 grassC=mix(vec3(0.20,0.40,0.11), vec3(0.34,0.54,0.15), n2)*(0.84+0.26*n3);
+    vec3 sandC=mix(vec3(0.72,0.64,0.49), vec3(0.86,0.79,0.64), n3);
     alb=mix(grassC, sandC, sandPatch)*(1.0-uRain*0.18);
     N=normalize(N+vec3((n3-0.5)*0.12,(n2-0.5)*0.10,0.0));
     rough=mix(0.88, 0.45, uRain);
   } else if(mid==13.0){
-    // High-definition 2-story commercial podium: aluminum storefront mullions + sky-reflective glass + warm shops
+    // High-definition 2-story commercial podium: aluminum storefront mullions + dark sky-reflective glass + warm shops
     if(abs(N.z)<0.4){
       float u=(abs(N.x)>0.5)?vW.y:vW.x;
       float bx=fract(u/3.8), bz=fract(vW.z/3.4);
-      float glassM=aaBox(bx, 0.11, 0.89) * aaBox(bz, 0.14, 0.86);
+      float glassM=aaBox(bx, 0.10, 0.90) * aaBox(bz, 0.12, 0.88);
       float mullX=aaBox(fract(bx*3.0), 0.44, 0.56);
       float mullZ=aaBox(bz, 0.56, 0.61);
       float frame=clamp(mullX+mullZ, 0.0, 1.0)*glassM;
-      vec3 gDay=mix(vec3(0.08,0.15,0.22), uSkyHor*0.65, 0.42);
+      vec3 gDay=mix(vec3(0.06,0.11,0.16), uSkyHor*0.48, 0.35);
       vec3 gNight=vec3(1.0,0.86,0.56);
-      alb=mix(alb*(0.92+0.12*noise(vW.xy*2.0)), mix(gDay, gNight, max(uNight*0.82, uRain*0.35)), glassM*(1.0-frame));
-      alb=mix(alb, vec3(0.24,0.28,0.34), frame);
+      alb=mix(alb*(0.90+0.14*noise(vW.xy*2.0)), mix(gDay, gNight, max(uNight*0.85, uRain*0.35)), glassM*(1.0-frame));
+      alb=mix(alb, vec3(0.20,0.24,0.28), frame);
       emis=glassM*(1.0-frame)*max(uNight*1.15, uRain*0.38);
-      rough=mix(0.54, 0.10, glassM*(1.0-frame));
-      reflMix=glassM*(1.0-frame)*0.55;
+      rough=mix(0.56, 0.09, glassM*(1.0-frame));
+      reflMix=glassM*(1.0-frame)*0.52;
     }
-    ao*=mix(0.72, 1.0, smoothstep(0.16, 1.8, vW.z));
+    ao*=mix(0.62, 1.0, smoothstep(0.16, 2.2, vW.z));
   } else if(mid==14.0){
-    // ULTRA-HD 12–16F KTX Architectural Facade: projecting floor slabs, balcony railings, reflective glazing & AO!
+    // PHOTOREALISTIC 10–16F KTX Dormitory Facade: deep shadowed loggias, railings, varied curtains, weathering & reflective glazing!
     if(abs(N.z)<0.4){
       float u=(abs(N.x)>0.5)?vW.y:vW.x;
       float cellU=u/3.4, cellZ=(vW.z-6.5)/3.15;
       float colI=floor(cellU), flI=floor(cellZ);
       float fx=fract(cellU), fz=fract(cellZ);
-      float slab=aaBox(fz, 0.0, 0.13);
-      float slabAO=1.0 - aaBox(fz, 0.84, 0.99)*0.34;
+      float slab=aaBox(fz, 0.0, 0.14);
+      float slabAO=1.0 - aaBox(fz, 0.80, 0.99)*0.42;
       float pilaster=1.0 - aaBox(fx, 0.11, 0.89);
-      float recess=aaBox(fx, 0.13, 0.87) * aaBox(fz, 0.14, 0.86);
-      float railTop=aaBox(fz, 0.42, 0.47) * aaBox(fx, 0.13, 0.87);
-      float railBars=aaBox(fract(fx*10.0), 0.36, 0.64) * aaBox(fz, 0.14, 0.44) * aaBox(fx, 0.14, 0.86);
-      float glassArea=aaBox(fx, 0.18, 0.82) * aaBox(fz, 0.44, 0.83);
+      float recess=aaBox(fx, 0.12, 0.88) * aaBox(fz, 0.14, 0.86);
+      float railTop=aaBox(fz, 0.41, 0.46) * aaBox(fx, 0.12, 0.88);
+      float railBars=aaBox(fract(fx*10.0), 0.38, 0.62) * aaBox(fz, 0.14, 0.43) * aaBox(fx, 0.13, 0.87);
+      float glassArea=aaBox(fx, 0.17, 0.83) * aaBox(fz, 0.44, 0.83);
       float winMull=aaBox(fx, 0.48, 0.52) * glassArea;
       float rnd=hash(vec2(colI*13.7+floor(vW.x*0.1), flI*29.3+floor(vW.y*0.1)));
       float lit=step(0.40, rnd);
-      float curtain=0.72+0.28*step(0.55, fract(rnd*7.3));
+      float curtain=0.58+0.42*step(0.48, fract(rnd*7.3));
+      float weather=0.88+0.16*fbm3(vec2(u*0.28, vW.z*0.18));
 
-      vec3 wallC=alb*(0.94+0.10*noise(vec2(u*1.8, vW.z*1.6)))*slabAO;
-      vec3 darkAlcove=wallC*0.36;
-      vec3 glassDay=mix(vec3(0.11,0.18,0.26)*curtain, mix(uSkyHor,uSkyTop,0.45)*0.72, 0.38);
-      vec3 glassNight=mix(vec3(0.07,0.10,0.16), vec3(1.0,0.85,0.52), lit);
+      vec3 wallC=alb*weather*slabAO;
+      vec3 darkAlcove=wallC*0.24; // Deep realistic recessed balcony cavity shadow!
+      vec3 glassDay=mix(vec3(0.08,0.13,0.19)*curtain, mix(uSkyHor,uSkyTop,0.45)*0.58, 0.32);
+      vec3 glassNight=mix(vec3(0.06,0.09,0.14), vec3(1.0,0.84,0.50), lit);
 
-      vec3 c=mix(wallC, darkAlcove, recess*0.85);
+      vec3 c=mix(wallC, darkAlcove, recess*0.90);
       c=mix(c, mix(glassDay, glassNight, max(uNight, uRain*0.35)), glassArea*(1.0-winMull));
-      c=mix(c, vec3(0.84,0.88,0.92), winMull*0.85);
-      c=mix(c, mix(alb*1.08, vec3(0.92,0.94,0.96), 0.35), slab);
-      c=mix(c, vec3(0.76,0.80,0.85), clamp(railTop+railBars*0.75, 0.0, 1.0));
-      c*=mix(1.0, 0.94, pilaster*0.25);
+      c=mix(c, vec3(0.78,0.82,0.86), winMull*0.80);
+      c=mix(c, mix(alb*1.04, vec3(0.88,0.89,0.90), 0.28), slab);
+      c=mix(c, vec3(0.68,0.72,0.76), clamp(railTop+railBars*0.72, 0.0, 1.0));
+      c*=mix(1.0, 0.92, pilaster*0.28);
 
       alb=c;
       emis=glassArea*(1.0-winMull)*lit*max(uNight*1.65, uRain*0.42);
-      rough=mix(0.64, 0.09, glassArea*(1.0-winMull));
-      reflMix=glassArea*(1.0-winMull)*0.52;
-      if(slab>0.5) N=normalize(N+vec3(0.0,0.0,0.22));
+      rough=mix(0.68, 0.08, glassArea*(1.0-winMull));
+      reflMix=glassArea*(1.0-winMull)*0.48;
+      if(slab>0.5) N=normalize(N+vec3(0.0,0.0,0.24));
     }
-    ao*=mix(0.76, 1.0, smoothstep(6.5, 11.5, vW.z));
+    ao*=mix(0.68, 1.0, smoothstep(6.5, 13.0, vW.z));
   } else if(mid==15.0){
-    // ULTRA-HD Hồ Bán Nguyệt — 4-octave animated waves + raindrop impact rings + night LED reflections!
+    // PHOTOREALISTIC Hồ Bán Nguyệt — natural deep emerald-teal tropical lake reflecting sky, clouds & BE towers!
     float rC=length(vW.xy-vec2(0.0,303.0));
     float dF=length(vW.xy-vec2(0.0,318.4));
     float w1=sin(vW.x*0.95+uTime*2.1)*cos(vW.y*0.85-uTime*1.6);
@@ -556,42 +565,46 @@ void main(){
     float w3=sin(dF*2.4-uTime*4.8)*0.65*smoothstep(28.0, 2.0, dF);
     float w4=cos(vW.x*4.8+vW.y*4.3-uTime*4.1)*0.22;
     float rip=rainRipples(vW.xy*1.2, uTime)*uRain;
-    N=normalize(vec3((w1+w2+w3+w4)*0.042+rip*0.14, (cos(vW.y*1.1+uTime*1.9)+w2-w4)*0.042-rip*0.14, 1.0));
-    float fres=pow(1.0-max(dot(N,V),0.0), 3.2);
-    vec3 deepW=vec3(0.03,0.28,0.48), shalW=vec3(0.08,0.62,0.76);
-    vec3 baseW=mix(shalW, deepW, smoothstep(4.0, 32.0, rC));
-    float foam=smoothstep(0.72, 0.98, sin(dF*2.6-uTime*5.0))*smoothstep(22.0, 2.0, dF)*0.42 + rip*0.25;
-    vec3 skyRefl=mix(uSkyHor, uSkyTop, 0.58);
-    alb=mix(baseW, skyRefl, clamp(0.20+fres*0.68, 0.0, 0.85)) + vec3(foam);
-    metal=0.45; rough=0.05; reflMix=0.72;
+    N=normalize(vec3((w1+w2+w3+w4)*0.036+rip*0.14, (cos(vW.y*1.1+uTime*1.9)+w2-w4)*0.036-rip*0.14, 1.0));
+    float fres=pow(1.0-max(dot(N,V),0.0), 3.0);
+    vec3 deepW=vec3(0.03,0.17,0.25), shalW=vec3(0.07,0.34,0.40);
+    vec3 baseW=mix(shalW, deepW, smoothstep(4.0, 34.0, rC));
+    float foam=smoothstep(0.76, 0.98, sin(dF*2.6-uTime*5.0))*smoothstep(20.0, 2.0, dF)*0.34 + rip*0.24;
+    vec3 skyRefl=mix(uSkyHor*0.88, uSkyTop*0.82, 0.52);
+    alb=mix(baseW, skyRefl, clamp(0.24+fres*0.64, 0.0, 0.84)) + vec3(foam);
+    metal=0.40; rough=0.04; reflMix=0.74;
     if(uNight>0.5){
       float gJet=smoothstep(30.0, 2.0, dF);
       vec3 ledC=mix(vec3(0.08,0.82,1.0), vec3(1.0,0.38,0.78), 0.5+0.5*sin(vW.x*0.22+uTime*1.8));
-      alb=mix(alb, ledC, gJet*0.48);
+      alb=mix(alb, ledC, gJet*0.50);
       emis=gJet*0.95;
     }
   } else if(mid==16.0){
     // Sparkling high-definition fountain water plumes with shimmering droplets & night LED spectrum
     float shM=0.76+0.24*sin(vW.z*5.2-uTime*10.5+vW.x*0.9);
-    vec3 dayMist=vec3(0.90,0.97,1.0);
+    vec3 dayMist=vec3(0.92,0.96,0.98);
     vec3 nightMist=mix(vec3(0.18,0.88,1.0), vec3(1.0,0.52,0.88), 0.5+0.5*sin(vW.x*0.18+uTime*1.4));
     alb=mix(dayMist, nightMist, uNight*0.65)*shM;
-    emis=mix(0.38, 2.4, uNight)*shM; rough=0.12;
+    emis=mix(0.32, 2.4, uNight)*shM; rough=0.14;
   } else if(mid==17.0){
     // Silvery 3D raindrop streaks
     alb=mix(vec3(0.76,0.86,0.96), vec3(0.55,0.72,0.95), uNight);
     emis=mix(0.35, 0.85, uNight); rough=0.10;
   }
 
-  // Physically-Based Architectural Daylight + Sky Bounce + Crisp Sun Specular
+  // Physically-Based Saigon Aerial Daylight: Warm Sun Key + Neutral-Cool Sky Fill + Ground Bounce (Zero Neon-Blue Cast!)
   float ndl=max(dot(N,L),0.0);
   float sh=(ndl>0.0)?calcSh(vLP,N,L):0.0;
   float hemi=0.5+0.5*N.z;
-  vec3 bounceCol=mix(vec3(0.32,0.30,0.26), vec3(0.06,0.08,0.12), uNight);
+  vec3 bounceCol=mix(vec3(0.36,0.34,0.30), vec3(0.06,0.08,0.12), uNight);
   vec3 skyTopEff=mix(uSkyTop, vec3(0.36,0.42,0.50), uRain*0.72*(1.0-uNight));
   vec3 skyHorEff=mix(uSkyHor, vec3(0.52,0.58,0.64), uRain*0.68*(1.0-uNight));
-  vec3 amb=mix(bounceCol*0.58, mix(skyHorEff*0.56, skyTopEff*0.84, hemi), clamp(hemi*0.85+0.15,0.0,1.0))*ao;
-  vec3 sunL=uSunCol*mix(2.35, 0.24, uNight)*mix(1.0, 0.36, uRain);
+  // Neutralize ambient sky tint so concrete/shadows look like real drone photography instead of blue plastic!
+  vec3 neutralSky=mix(vec3(0.46,0.50,0.56), skyHorEff*0.68, 0.42);
+  vec3 zenithSky=mix(vec3(0.38,0.46,0.58), skyTopEff*0.72, 0.40);
+  vec3 skyAmb=mix(neutralSky, zenithSky, hemi);
+  vec3 amb=mix(bounceCol*0.56, mix(skyAmb, vec3(0.08,0.11,0.18), uNight*0.86), clamp(hemi*0.80+0.20,0.0,1.0))*ao;
+  vec3 sunL=uSunCol*mix(2.65, 0.24, uNight)*mix(1.0, 0.34, uRain);
   vec3 col=alb*(amb + sunL*ndl*sh/3.14159);
 
   // Crisp GGX-inspired specular + Fresnel environment sky reflection on glass, metal, water & wet roads
@@ -604,7 +617,7 @@ void main(){
     float rh=clamp(R.z, 0.0, 1.0);
     vec3 envR=mix(skyHorEff, skyTopEff, pow(rh, 0.5));
     float fr=pow(1.0-max(dot(N,V),0.0), 4.0);
-    col=mix(col, envR, clamp(reflMix*(0.18+0.72*fr), 0.0, 0.75));
+    col=mix(col, envR, clamp(reflMix*(0.16+0.68*fr), 0.0, 0.72));
   }
 
   if(uNight>0.5){
@@ -618,17 +631,18 @@ void main(){
   }
   col += alb*emis;
 
-  // Crisp atmospheric aerial perspective (closer mist when raining!)
+  // Realistic Saigon distant aerial haze (warm-neutral horizon mist)
   float dist=length(uCamPos-vW);
-  float fogStart=mix(460.0, 180.0, uRain), fogSpan=mix(680.0, 420.0, uRain);
-  col=mix(col, skyHorEff*0.90, clamp((dist-fogStart)/fogSpan, 0.0, mix(0.42, 0.62, uRain)));
+  float fogStart=mix(420.0, 180.0, uRain), fogSpan=mix(680.0, 420.0, uRain);
+  vec3 hazeCol=mix(mix(vec3(0.76,0.82,0.88), skyHorEff, 0.5), skyHorEff*0.85, uNight);
+  col=mix(col, hazeCol, clamp((dist-fogStart)/fogSpan, 0.0, mix(0.45, 0.62, uRain)));
 
-  // Filmic ACES + subtle architectural clarity & vibrance boost
+  // Natural Photographic ACES Tone-Mapping (balanced warmth & realistic contrast)
   vec3 mapped=aces(col*uExp);
   mapped=pow(mapped, vec3(1.0/2.2));
   float luma=dot(mapped, vec3(0.299,0.587,0.114));
-  mapped=mix(vec3(luma), mapped, mix(1.12, 1.03, uRain));
-  mapped=clamp((mapped-0.5)*1.04+0.5, 0.0, 1.0);
+  mapped=mix(vec3(luma), mapped, mix(1.07, 1.02, uRain));
+  mapped=clamp((mapped-0.5)*1.03+0.5, 0.0, 1.0);
   oCol=vec4(mapped, 1.0);
 }`);
 const MU={
@@ -688,6 +702,14 @@ function buildScene(){
       c[0],c[1],c[2],n[0],n[1],n[2],col[0],col[1],col[2],mid,uvc[0],uvc[1]
     );
   };
+  const pushTriN=(a,na, b,nb, c,nc, col,mid)=>{
+    tris.push(
+      a[0],a[1],a[2],na[0],na[1],na[2],col[0],col[1],col[2],mid,0,0,
+      b[0],b[1],b[2],nb[0],nb[1],nb[2],col[0],col[1],col[2],mid,0,0,
+      c[0],c[1],c[2],nc[0],nc[1],nc[2],col[0],col[1],col[2],mid,0,0
+    );
+  };
+  const pushQuadN=(p0,n0,p1,n1,p2,n2,p3,n3,col,mid)=>{pushTriN(p0,n0,p1,n1,p2,n2,col,mid);pushTriN(p0,n0,p2,n2,p3,n3,col,mid);};
   const pushTri=(a,b,c,col,mid)=>pushTriUV(a,b,c,col,mid,[0,0],[0,0],[0,0]);
   const pushQuad=(p0,p1,p2,p3,col,mid)=>{pushTri(p0,p1,p2,col,mid);pushTri(p0,p2,p3,col,mid);};
   const pushSignQuad=(p0,p1,p2,p3,u0,v0,u1,v1,mid)=>{
@@ -698,6 +720,16 @@ function buildScene(){
     const x0=cx-dx/2,x1=cx+dx/2,y0=cy-dy/2,y1=cy+dy/2,z1=z0+dz;
     const b0=[x0,y0,z0],b1=[x1,y0,z0],b2=[x1,y1,z0],b3=[x0,y1,z0];
     const t0=[x0,y0,z1],t1=[x1,y0,z1],t2=[x1,y1,z1],t3=[x0,y1,z1];
+    pushQuad(t0,t1,t2,t3,col,mid); pushQuad(b0,b3,b2,b1,col,mid);
+    pushQuad(b0,b1,t1,t0,col,mid); pushQuad(b2,b3,t3,t2,col,mid);
+    pushQuad(b3,b0,t0,t3,col,mid); pushQuad(b1,b2,t2,t1,col,mid);
+  };
+  // Oriented 3D architectural box (rotated by yaw `ang` around Z — for true Y-wing & C-wing buildings!)
+  const pushOBox=(cx,cy,z0,len,wid,dz,ang,col,mid)=>{
+    const ca=Math.cos(ang),sa=Math.sin(ang),hl=len*0.5,hw=wid*0.5,z1=z0+dz;
+    const b0=[cx-hl*ca+hw*sa,cy-hl*sa-hw*ca,z0], b1=[cx+hl*ca+hw*sa,cy+hl*sa-hw*ca,z0];
+    const b2=[cx+hl*ca-hw*sa,cy+hl*sa+hw*ca,z0], b3=[cx-hl*ca-hw*sa,cy-hl*sa+hw*ca,z0];
+    const t0=[b0[0],b0[1],z1], t1=[b1[0],b1[1],z1], t2=[b2[0],b2[1],z1], t3=[b3[0],b3[1],z1];
     pushQuad(t0,t1,t2,t3,col,mid); pushQuad(b0,b3,b2,b1,col,mid);
     pushQuad(b0,b1,t1,t0,col,mid); pushQuad(b2,b3,t3,t2,col,mid);
     pushQuad(b3,b0,t0,t3,col,mid); pushQuad(b1,b2,t2,t1,col,mid);
@@ -722,7 +754,8 @@ function buildScene(){
                [cx+r1*Math.cos(t1),cy+r1*Math.sin(t1),z],[cx+r0*Math.cos(t1),cy+r0*Math.sin(t1),z],col,mid);
     }
   };
-  const pushTaper=(x0,y0,z0,r0,x1,y1,z1,r1,col,mid,segs=7)=>{
+  // Smooth-shaded cylindrical taper (silky smooth trunks, flagpoles, fountain jets, Inox tanks!)
+  const pushTaper=(x0,y0,z0,r0,x1,y1,z1,r1,col,mid,segs=8)=>{
     const dx=x1-x0,dy=y1-y0,dz=z1-z0,len=Math.hypot(dx,dy,dz)||1;
     let ux=-dy,uy=dx,uz=0; if(Math.hypot(ux,uy)<0.001){ux=1;uy=0;}
     const ul=Math.hypot(ux,uy); ux/=ul; uy/=ul;
@@ -730,110 +763,142 @@ function buildScene(){
     for(let i=0;i<segs;i++){
       const a0=i/segs*Math.PI*2,a1=(i+1)/segs*Math.PI*2;
       const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
-      pushQuad([x0+r0*(c0*ux+s0*vx),y0+r0*(c0*uy+s0*vy),z0+r0*(c0*uz+s0*vz)],
-               [x0+r0*(c1*ux+s1*vx),y0+r0*(c1*uy+s1*vy),z0+r0*(c1*uz+s1*vz)],
-               [x1+r1*(c1*ux+s1*vx),y1+r1*(c1*uy+s1*vy),z1+r1*(c1*uz+s1*vz)],
-               [x1+r1*(c0*ux+s0*vx),y1+r1*(c0*uy+s0*vy),z1+r1*(c0*uz+s0*vz)],col,mid);
+      const n0=[c0*ux+s0*vx, c0*uy+s0*vy, c0*uz+s0*vz];
+      const n1=[c1*ux+s1*vx, c1*uy+s1*vy, c1*uz+s1*vz];
+      pushQuadN(
+        [x0+r0*n0[0],y0+r0*n0[1],z0+r0*n0[2]], n0,
+        [x0+r0*n1[0],y0+r0*n1[1],z0+r0*n1[2]], n1,
+        [x1+r1*n1[0],y1+r1*n1[1],z1+r1*n1[2]], n1,
+        [x1+r1*n0[0],y1+r1*n0[1],z1+r1*n0[2]], n0,
+        col,mid
+      );
     }
   };
-  const pushEllip=(cx,cy,cz,rx,ry,rz,col,mid,rings=4,segs=7)=>{
+  // Smooth-shaded organic ellipsoid (ZERO faceted polygon edges on tropical tree canopies!)
+  const pushEllip=(cx,cy,cz,rx,ry,rz,col,mid,rings=5,segs=9)=>{
     for(let r=0;r<rings;r++){
       const ph0=Math.PI*(r/rings-0.5),ph1=Math.PI*((r+1)/rings-0.5);
       for(let s=0;s<segs;s++){
         const th0=s/segs*Math.PI*2,th1=(s+1)/segs*Math.PI*2;
         const pt=(ph,th)=>[cx+rx*Math.cos(ph)*Math.cos(th),cy+ry*Math.cos(ph)*Math.sin(th),cz+rz*Math.sin(ph)];
-        pushQuad(pt(ph0,th0),pt(ph0,th1),pt(ph1,th1),pt(ph1,th0),col,mid);
+        const nm=(ph,th)=>{const nx=Math.cos(ph)*Math.cos(th)/rx, ny=Math.cos(ph)*Math.sin(th)/ry, nz=Math.sin(ph)/rz, l=Math.hypot(nx,ny,nz)||1; return [nx/l,ny/l,nz/l];};
+        pushQuadN(pt(ph0,th0),nm(ph0,th0), pt(ph0,th1),nm(ph0,th1), pt(ph1,th1),nm(ph1,th1), pt(ph1,th0),nm(ph1,th0), col,mid);
       }
     }
   };
-  const pushCar=(cx,cy,rotY90,col,isVan=false)=>{
-    const w=rotY90?(isVan?2.1:1.85):(isVan?5.2:4.3), l=rotY90?(isVan?5.2:4.3):(isVan?2.1:1.85);
-    pushBox(cx,cy,0.22, w, l, isVan?1.65:0.65, col, 6);
-    if(!isVan) pushBox(cx,cy,0.85, rotY90?1.55:2.2, rotY90?2.2:1.55, 0.56, [0.15,0.20,0.28], 6);
-  };
 
-  // Authentic Ultra-HD KTX Khu B High-Rise Dormitory Tower Builder (3D Architectural Relief!)
+  // Authentic Photorealistic KTX Khu B Dormitory Tower Builder (Real Vietnamese Rooftop Tanks, Canopies & Relief!)
   const addDormTower=(cx, cy, w, d, floors, bodyCol, baseCol, roofCol, opts={})=>{
     const hBase=6.8, hBody=(floors-2)*3.15, hTot=hBase+hBody;
-    // 2-story dark commercial/service podium base + crisp projecting canopy cornice
+    // 2-story dark commercial/service podium base + crisp projecting concrete entrance canopy
     pushBox(cx, cy, 0.16, w+0.7, d+0.7, hBase, baseCol, 13);
-    pushBox(cx, cy, 0.16+hBase-0.45, w+1.4, d+1.4, 0.55, [0.88,0.90,0.92], 0);
+    pushBox(cx, cy, 0.16+hBase-0.42, w+1.6, d+1.6, 0.50, [0.86,0.87,0.88], 0);
     // Main residential tower body with analytical PBR multi-floor balcony/glass shader
     pushBox(cx, cy, 0.16+hBase, w, d, hBody, bodyCol, 14);
-    // Crisp 3D projecting corner architectural fins & mid-height accent ledge
-    const finC = opts.paraCol || [0.90,0.92,0.94];
+    // Crisp 3D projecting corner architectural pilasters + vertical facade ribs & mid-floor cornice
+    const finC = opts.paraCol || [0.88,0.90,0.92];
     for(const sx of [-1,1]) for(const sy of [-1,1]){
-      pushBox(cx+sx*(w/2+0.12), cy+sy*(d/2+0.12), 0.16+hBase, 0.95, 0.95, hBody+1.35, finC, 0);
+      pushBox(cx+sx*(w/2+0.14), cy+sy*(d/2+0.14), 0.16+hBase, 1.05, 1.05, hBody+1.45, finC, 0);
     }
-    pushBox(cx, cy, 0.16+hBase+hBody*0.5, w+0.45, d+0.45, 0.42, finC, 0);
-    // Parapet crown trim band + recessed roof slab + rooftop mechanical penthouses & solar arrays
+    pushBox(cx, cy, 0.16+hBase+hBody*0.5, w+0.48, d+0.48, 0.44, finC, 0);
+    // Parapet crown trim band + recessed flat roof deck
     const paraCol = opts.paraCol || baseCol;
-    pushBox(cx, cy, 0.16+hTot, w+0.65, d+0.65, 1.45, paraCol, 0);
-    pushBox(cx, cy, 0.16+hTot+1.35, w+0.85, d+0.85, 0.28, [0.94,0.95,0.97], 0);
-    pushBox(cx, cy, 0.16+hTot+1.15, w-1.4, d-1.4, 0.25, roofCol, 0);
-    const pentCol = opts.pentCol || [0.84,0.44,0.28];
-    pushBox(cx, cy, 0.16+hTot+1.4, w*0.36, d*0.34, 2.7, pentCol, 0);
-    pushBox(cx, cy, 0.16+hTot+4.1, w*0.39, d*0.37, 0.35, [0.90,0.92,0.94], 0);
-    pushBox(cx+w*0.24, cy-d*0.22, 0.16+hTot+1.4, 2.6, 2.6, 1.5, [0.86,0.89,0.92], 6);
-    pushBox(cx-w*0.24, cy+d*0.22, 0.16+hTot+1.4, 3.2, 2.0, 1.1, [0.16,0.32,0.56], 6);
-    pushBox(cx-w*0.24, cy-d*0.22, 0.16+hTot+1.4, 3.2, 2.0, 1.1, [0.16,0.32,0.56], 6);
+    pushBox(cx, cy, 0.16+hTot, w+0.70, d+0.70, 1.50, paraCol, 0);
+    pushBox(cx, cy, 0.16+hTot+1.40, w+0.92, d+0.92, 0.28, [0.92,0.93,0.94], 0);
+    pushBox(cx, cy, 0.16+hTot+1.18, w-1.5, d-1.5, 0.25, roofCol, 0);
+    // Authentic KTX Khu B rooftop mechanical headhouse, blue roof shed & stainless Inox water tank farm!
+    const pentCol = opts.pentCol || [0.82,0.44,0.28];
+    pushBox(cx, cy, 0.16+hTot+1.4, w*0.36, d*0.32, 2.8, pentCol, 0);
+    pushBox(cx, cy, 0.16+hTot+4.2, w*0.40, d*0.36, 0.35, [0.88,0.90,0.92], 0);
+    // Row of 3 cylindrical horizontal stainless-steel Inox water tanks (classic Vietnamese KTX rooftop detail!)
+    for(let tk=-1;tk<=1;tk++){
+      const tx=cx+w*0.24, ty=cy-d*0.22+tk*2.1, tz=0.16+hTot+2.25;
+      pushTaper(tx-1.3,ty,tz, 0.62, tx+1.3,ty,tz, 0.62, [0.84,0.88,0.92], 6, 8);
+    }
+    // Solar water heater racks & corrugated rooftop utility shed
+    pushBox(cx-w*0.22, cy+d*0.20, 0.16+hTot+1.4, 4.4, 2.6, 1.2, [0.16,0.34,0.56], 6);
+    pushBox(cx-w*0.22, cy-d*0.20, 0.16+hTot+1.4, 4.4, 2.6, 1.2, [0.16,0.34,0.56], 6);
     // Optional projecting yellow stairwell/elevator core (A3-5, B3, B5) or vertical accent strip (B4, D2)
     if(opts.yellowCore){
       const side = opts.yellowCore; // 'E' (+X) or 'W' (-X) or 'S' (-Y)
-      const yCol = [0.94, 0.86, 0.14], tCol = [0.88, 0.48, 0.22];
+      const yCol = [0.94, 0.85, 0.14], tCol = [0.86, 0.46, 0.22];
       if(side==='E'||side==='W'){
-        const sx = cx + (side==='E' ? w/2+0.7 : -w/2-0.7);
-        pushBox(sx, cy, 0.16+hBase, 2.5, d*0.26, hBody+1.4, yCol, 14);
-        pushBox(sx, cy, 0.16+hTot+1.4, 3.0, d*0.28, 0.9, tCol, 0);
+        const sx = cx + (side==='E' ? w/2+0.75 : -w/2-0.75);
+        pushBox(sx, cy, 0.16+hBase, 2.7, d*0.26, hBody+1.6, yCol, 14);
+        pushBox(sx, cy, 0.16+hTot+1.6, 3.2, d*0.29, 0.95, tCol, 0);
       } else {
-        const sy = cy - d/2 - 0.6;
-        pushBox(cx, sy, 0.16+hBase, w*0.24, 1.9, hBody+1.0, yCol, 14);
-        pushBox(cx, sy, 0.16+hTot+1.0, w*0.26, 2.2, 0.65, tCol, 0);
+        const sy = cy - d/2 - 0.65;
+        pushBox(cx, sy, 0.16+hBase, w*0.24, 2.0, hBody+1.1, yCol, 14);
+        pushBox(cx, sy, 0.16+hTot+1.1, w*0.26, 2.3, 0.70, tCol, 0);
       }
     }
   };
 
-  // ==================== 1. CAMPUS GROUND, EXTERIOR 4-LANE BOULEVARD, STREETLAMPS & DUAL-AVENUE SPINE ====================
+  // ==================== 1. CAMPUS GROUND, WARM COURTYARDS, ENTRY MARKINGS & THỦ ĐỨC NEIGHBORHOOD ====================
   if(CAT_VIS.roads){
-    pushBox(0, 120, -0.45, 920, 960, 0.28, [0.24,0.43,0.18], 7);
-    // Main campus road grid slab
-    pushBox(0, 110, -0.17, 460, 620, 0.17, [0.33,0.35,0.38], 4);
+    pushBox(0, 120, -0.45, 980, 1040, 0.28, [0.24,0.39,0.17], 7);
+    // Main campus road grid slab (realistic warm charcoal asphalt)
+    pushBox(0, 110, -0.17, 460, 620, 0.17, [0.34,0.35,0.37], 4);
     // Exterior 4-lane boulevard (South of Cổng chính cy=-119.8 -> boulevard at Y=-148..-126)
-    pushBox(0, -138, -0.14, 660, 24, 0.15, [0.30,0.32,0.35], 4);
-    pushBox(0, -138, 0.015, 640, 0.55, 0.02, [0.94,0.82,0.20], 8);
+    pushBox(0, -138, -0.14, 720, 24, 0.15, [0.31,0.32,0.34], 4);
+    pushBox(0, -138, 0.015, 700, 0.55, 0.02, [0.94,0.82,0.20], 8);
     // Zebra crosswalks on exterior boulevard & inner avenues
     for(let k=-3;k<=3;k++){
-      pushBox(-62+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
-      pushBox( 44+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
-      pushBox(-56+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox( 55+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox(-56+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox( 55+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox(-56+k*1.2, 292,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
-      pushBox( 55+k*1.2, 292,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox(-62+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.94,0.95,0.96], 8);
+      pushBox( 44+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.94,0.95,0.96], 8);
+      pushBox(-56+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.94,0.95,0.96], 8);
+      pushBox( 55+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.94,0.95,0.96], 8);
+      pushBox(-56+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.94,0.95,0.96], 8);
+      pushBox( 55+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.94,0.95,0.96], 8);
+      pushBox(-56+k*1.2, 292,  0.018, 0.50, 4.2,  0.015, [0.94,0.95,0.96], 8);
+      pushBox( 55+k*1.2, 292,  0.018, 0.50, 4.2,  0.015, [0.94,0.95,0.96], 8);
+    }
+    // White painted directional road arrows inside Cổng chính entry lanes (matching real flycam!)
+    for(const ax of [-8.0, 8.0]){
+      pushBox(ax, -92, 0.018, 0.38, 4.2, 0.015, [0.94,0.95,0.96], 8);
+      pushBox(ax, -90, 0.018, 1.35, 0.35, 0.015, [0.94,0.95,0.96], 8);
     }
     // Yellow dashed centerlines along Left (-58) & Right (+55) main avenues + cross-streets
     for(let ry=-110;ry<=292;ry+=10.0){
-      pushBox(-58, ry, 0.016, 0.24, 4.5, 0.015, [0.95,0.84,0.22], 8);
-      pushBox( 55, ry, 0.016, 0.24, 4.5, 0.015, [0.95,0.84,0.22], 8);
+      pushBox(-58, ry, 0.016, 0.24, 4.5, 0.015, [0.94,0.82,0.22], 8);
+      pushBox( 55, ry, 0.016, 0.24, 4.5, 0.015, [0.94,0.82,0.22], 8);
     }
     for(let rx=-42;rx<=42;rx+=8.5){
-      pushBox(rx, -71, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
-      pushBox(rx,  87, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
-      pushBox(rx, 292, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
+      pushBox(rx, -71, 0.016, 4.2, 0.24, 0.015, [0.94,0.82,0.22], 8);
+      pushBox(rx,  87, 0.016, 4.2, 0.24, 0.015, [0.94,0.82,0.22], 8);
+      pushBox(rx, 292, 0.016, 4.2, 0.24, 0.015, [0.94,0.82,0.22], 8);
     }
-    // Exterior brick sidewalk + crisp granite curb
-    pushBox(0, -124.5, 0.0, 520, 6.0, 0.16, [0.76,0.74,0.70], 3);
-    // Exact surveyed courtyard podium blocks for BA, BB, BC, BD, BE
-    pushBox(-137.8, -19.7, 0.0, 130.6, 190.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BA block
-    pushBox( 133.0, -19.7, 0.0, 144.9, 190.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BB block
-    pushBox(-137.8, 190.4, 0.0, 130.6, 183.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BC block
-    pushBox( 133.0, 190.4, 0.0, 144.9, 183.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BD block
-    pushBox(   0.0, 365.0, 0.0, 360.0, 150.0, 0.16, [0.74,0.76,0.78], 3); // Cluster BE/E1/G1/F1/F2 block
+    // Exterior warm brick sidewalk + crisp concrete courtyard podiums
+    pushBox(0, -124.5, 0.0, 560, 6.0, 0.16, [0.76,0.73,0.68], 3);
+    const yardC=[0.74,0.73,0.70]; // Warm realistic concrete paving (zero baby-blue cast!)
+    pushBox(-137.8, -19.7, 0.0, 130.6, 190.4, 0.16, yardC, 3); // Cluster BA block
+    pushBox( 133.0, -19.7, 0.0, 144.9, 190.4, 0.16, yardC, 3); // Cluster BB block
+    pushBox(-137.8, 190.4, 0.0, 130.6, 183.4, 0.16, yardC, 3); // Cluster BC block
+    pushBox( 133.0, 190.4, 0.0, 144.9, 183.4, 0.16, yardC, 3); // Cluster BD block
+    pushBox(   0.0, 372.0, 0.0, 360.0, 168.0, 0.16, yardC, 3); // Cluster BE/E1/G1/F1/F2 block
+
+    // Lived-in Dormitory Courtyard Details: blue corrugated motorbike parking sheds & green courtyard lawn islands!
+    const sheds=[[-122,-22,12,24],[-122,188,12,28],[135,155,14,22],[135,235,14,22],[-85,382,16,12],[85,382,16,12]];
+    for(const [sx,sy,sw,sd] of sheds){
+      pushBox(sx, sy, 2.75, sw, sd, 0.18, [0.16,0.44,0.74], 6); // Blue steel roof canopy
+      for(const dx of [-sw*0.42, sw*0.42]) for(const dy of [-sd*0.40, 0, sd*0.40]){
+        pushBox(sx+dx, sy+dy, 0.16, 0.18, 0.18, 2.6, [0.72,0.75,0.78], 6);
+      }
+      // Neat rows of parked student motorbikes underneath!
+      for(let my=-sd*0.35; my<=sd*0.35; my+=2.4){
+        pushBox(sx-sw*0.22, sy+my, 0.26, 1.7, 0.65, 0.72, [0.22,0.26,0.34], 6);
+        pushBox(sx+sw*0.22, sy+my, 0.26, 1.7, 0.65, 0.72, [0.72,0.22,0.20], 6);
+      }
+    }
+    // Green courtyard lawn beds inside BA, BB, BC, BD & BE plazas (breaks up blank grey concrete!)
+    const yardLawns=[[-122,-80,14,22],[-122,42,14,26],[134,35,24,26],[-128,118,22,18],[136,118,26,18],[-86,314,30,14],[86,314,30,14],[-95,432,38,24],[95,432,38,24]];
+    for(const [lx,ly,lw,ld] of yardLawns){
+      pushBox(lx, ly, 0.16, lw, ld, 0.22, [0.20,0.48,0.16], 7);
+    }
 
     // Crisp Avenue LED Streetlight Poles lining both main boulevards & exterior street
     const addLamp=(lx,ly,dirX)=>{
-      pushTaper(lx,ly,0.16,0.11, lx,ly,8.6,0.06, [0.76,0.80,0.84], 6, 6);
+      pushTaper(lx,ly,0.16,0.11, lx,ly,8.6,0.06, [0.76,0.80,0.84], 6, 8);
       pushBox(lx+dirX*0.9, ly, 8.45, 1.9, 0.14, 0.12, [0.78,0.82,0.86], 6);
       pushBox(lx+dirX*1.65, ly, 8.32, 0.75, 0.32, 0.14, [1.0,0.96,0.84], 8);
     };
@@ -844,17 +909,36 @@ function buildScene(){
       if(Math.abs(lx)>28) addLamp(lx, -125.5, 0);
     }
 
-    // Subtle surrounding Thủ Đức / Dĩ An urban context blocks outside KTX Khu B perimeter
-    const ctxBlocks=[
-      [255,-60,26,38,14],[265,25,22,44,18],[258,135,28,36,12],[270,220,24,42,16],[252,315,26,30,10],
-      [-248,-55,24,36,12],[-256,35,26,40,15],[-246,140,22,38,14],[-260,235,28,44,18],[-242,320,24,32,12],
-      [-145,515,44,24,18],[-55,525,38,26,22],[45,522,42,24,20],[145,515,38,26,16]
-    ];
-    for(const [bx,by,bw,bd,bh] of ctxBlocks){
-      pushBox(bx, by, -0.15, bw, bd, bh, [0.72,0.74,0.77], 14);
-      pushBox(bx, by, -0.15+bh, bw+0.4, bd+0.4, 0.6, [0.58,0.62,0.66], 0);
+    // Authentic Dense Thủ Đức / Dĩ An Vietnamese Neighborhood surrounding KTX Khu B (colorful roofs & tube-houses!)
+    const roofPal=[[0.68,0.26,0.20],[0.20,0.46,0.68],[0.26,0.52,0.36],[0.64,0.66,0.68],[0.76,0.42,0.24]];
+    const wallPal=[[0.86,0.84,0.78],[0.82,0.86,0.88],[0.88,0.82,0.72],[0.78,0.80,0.82],[0.88,0.86,0.82]];
+    let nh=0;
+    // East & West dense neighborhood clusters (matching real aerial photo!)
+    for(const side of [-1, 1]){
+      for(let gy=-110; gy<=450; gy+=26){
+        for(let row=0; row<2; row++){
+          const bx = side*(246 + row*38 + ((nh*19)%11)-5);
+          const by = gy + ((nh*13)%9)-4;
+          const bw = 14 + (nh*7)%12, bd = 14 + (nh*11)%10;
+          const bh = 6.5 + (nh*5)%12;
+          pushBox(bx, by, -0.15, bw, bd, bh, wallPal[nh%wallPal.length], bh>12?14:0);
+          pushBox(bx, by, -0.15+bh, bw+0.6, bd+0.6, 0.75, roofPal[nh%roofPal.length], 6);
+          nh++;
+        }
+      }
     }
-
+    // North horizon urban district behind F1/F2
+    for(let gx=-220; gx<=220; gx+=30){
+      for(let row=0; row<2; row++){
+        const bx = gx + ((nh*17)%10)-5;
+        const by = 492 + row*36 + ((nh*7)%8);
+        const bw = 18 + (nh*9)%14, bd = 15 + (nh*5)%12;
+        const bh = 9.0 + (nh*7)%18;
+        pushBox(bx, by, -0.15, bw, bd, bh, wallPal[nh%wallPal.length], bh>13?14:0);
+        pushBox(bx, by, -0.15+bh, bw+0.6, bd+0.6, 0.75, roofPal[nh%roofPal.length], 6);
+        nh++;
+      }
+    }
     // Live animated cars, buses & motorbikes are rendered dynamically via updateDynamic()!
   }
 
@@ -1023,40 +1107,40 @@ function buildScene(){
     };
     const ctrPts = (n=segs)=>Array.from({length:n+1}, ()=>[0, ly+0.5]);
 
-    // 6a. Surveyed granite plaza deck surrounding Hồ Bán Nguyệt (X=[-60.6..+60.6], Y=[302.9..370.3])
-    pushBox(0, 336.6, 0.16, 121.2, 67.4, 0.10, [0.80,0.82,0.85], 3);
+    // 6a. Surveyed warm granite plaza deck surrounding Hồ Bán Nguyệt (X=[-60.6..+60.6], Y=[302.9..370.3])
+    pushBox(0, 336.6, 0.16, 121.2, 67.4, 0.10, [0.76,0.74,0.70], 3);
 
     // 6b. Crescent Water Basin (Inner fountain pool R=0..29.6m + Outer lagoon canal R=29.6..41.4m, exact DXF arcs!)
     const arcWater = semiArc(41.4);
-    pushRingStrip(ctrPts(), arcWater, 0.24, 0.36, [0.06,0.48,0.72], 15, false);
+    pushRingStrip(ctrPts(), arcWater, 0.24, 0.36, [0.05,0.34,0.44], 15, false);
 
     // 6c. Granite Coping Wall & Curved Waterfront Embankment along South Straight Edge (Y=302.9, X=-54..+54)
-    pushBox(0, ly-1.2, 0.16, 108.4, 3.6, 0.56, [0.84,0.85,0.88], 3);
-    pushBox(0, ly+0.5, 0.56, 84.0, 0.75, 0.24, [0.92,0.93,0.95], 0); // Low marble lakeside edge wall
+    pushBox(0, ly-1.2, 0.16, 108.4, 3.6, 0.56, [0.80,0.78,0.74], 3);
+    pushBox(0, ly+0.5, 0.56, 84.0, 0.75, 0.24, [0.88,0.86,0.82], 0); // Low marble lakeside edge wall
     // White balustrade posts & stainless railing along south waterfront
     for(let bx=-40;bx<=40;bx+=4.0){
-      pushBox(bx, ly+0.5, 0.80, 0.22, 0.22, 0.85, [0.92,0.94,0.96], 6);
+      pushBox(bx, ly+0.5, 0.80, 0.22, 0.22, 0.85, [0.88,0.89,0.90], 6);
     }
-    pushBox(0, ly+0.5, 1.56, 81.0, 0.12, 0.10, [0.94,0.96,0.98], 6);
+    pushBox(0, ly+0.5, 1.56, 81.0, 0.12, 0.10, [0.90,0.91,0.92], 6);
 
     // 6d. Inner Crescent Walkway / Fountain Rim Arc (EXACT DXF R=29.6m!)
     const arcInA = semiArc(28.4), arcInB = semiArc(30.8);
-    pushRingStrip(arcInA, arcInB, 0.34, 0.62, [0.88,0.89,0.92], 3, false);
+    pushRingStrip(arcInA, arcInB, 0.34, 0.62, [0.84,0.82,0.78], 3, false);
     // Illuminated cyan accent strip along the curved lakeside walkway rim
     const arcRimA = semiArc(28.2), arcRimB = semiArc(28.5);
     pushRingStrip(arcRimA, arcRimB, 0.58, 0.66, [0.16,0.84,0.98], 8, false);
     // Two radial stone footbridges connecting the inner crescent walkway to the south promenade & north steps
-    pushBox(-29.6, ly+1.6, 0.34, 3.2, 3.8, 0.30, [0.86,0.87,0.90], 3);
-    pushBox( 29.6, ly+1.6, 0.34, 3.2, 3.8, 0.30, [0.86,0.87,0.90], 3);
-    pushBox(  0.0, ly+35.5, 0.34, 4.8, 12.6, 0.34, [0.88,0.89,0.92], 3); // Central axial bridge across outer canal!
+    pushBox(-29.6, ly+1.6, 0.34, 3.2, 3.8, 0.30, [0.82,0.80,0.76], 3);
+    pushBox( 29.6, ly+1.6, 0.34, 3.2, 3.8, 0.30, [0.82,0.80,0.76], 3);
+    pushBox(  0.0, ly+35.5, 0.34, 4.8, 12.6, 0.34, [0.84,0.82,0.78], 3); // Central axial bridge across outer canal!
 
     // 6e. Stepped Crescent Stone Amphitheater Seating & Promenade (EXACT DXF R=41.4m .. 53.2m!)
     const stepTiers = [
-      [41.4, 43.2, 0.34, 0.62, [0.88,0.89,0.91]],
-      [43.2, 45.6, 0.62, 0.88, [0.82,0.84,0.87]],
-      [45.6, 48.0, 0.88, 1.14, [0.88,0.89,0.91]],
-      [48.0, 50.6, 1.14, 1.40, [0.82,0.84,0.87]],
-      [50.6, 53.4, 1.40, 1.56, [0.86,0.88,0.90]]
+      [41.4, 43.2, 0.34, 0.62, [0.84,0.82,0.78]],
+      [43.2, 45.6, 0.62, 0.88, [0.76,0.74,0.70]],
+      [45.6, 48.0, 0.88, 1.14, [0.84,0.82,0.78]],
+      [48.0, 50.6, 1.14, 1.40, [0.76,0.74,0.70]],
+      [50.6, 53.4, 1.40, 1.56, [0.82,0.80,0.76]]
     ];
     for(const [r0,r1,z0,z1,col] of stepTiers){
       pushRingStrip(semiArc(r0), semiArc(r1), z0, z1, col, 3, false);
@@ -1135,55 +1219,119 @@ function buildScene(){
     addDormTower(170.4, 208.4, 51.0,117.3, 12, GREY, TEAL, [0.78,0.82,0.86]);                   // D5–D6
   }
 
-  // 11. CLUSTER BE (16-Story Polychrome Focal Terminus right behind Hồ Bán Nguyệt at Y=386 + E1/G1 + F1/F2!)
+  // 11. CLUSTER BE (True Stepped 16F Polychrome BE + TRUE 3-Wing Y-Shaped E1/G1 + TRUE C-Shaped Boomerang F1/F2!)
   if(CAT_VIS.be){
     const by=386.0, hB=7.2, hU=45.5, hT=hB+hU;
-    pushBox(0, by, 0.16, 72.5, 24.5, hB, TEAL, 13);
-    pushBox(-30.0, by, 0.16+hB, 12.0, 24.0, hU, [0.96,0.86,0.16], 14); // Yellow outer L
-    pushBox( 30.0, by, 0.16+hB, 12.0, 24.0, hU, [0.96,0.86,0.16], 14); // Yellow outer R
-    pushBox(-18.0, by, 0.16+hB, 12.0, 24.0, hU, [0.14,0.76,0.90], 14); // Cyan mid L
-    pushBox( 18.0, by, 0.16+hB, 12.0, 24.0, hU, [0.14,0.76,0.90], 14); // Cyan mid R
-    pushBox( -6.0, by, 0.16+hB, 12.0, 24.0, hU, [0.92,0.28,0.34], 14); // Coral-Red center L
-    pushBox(  6.0, by, 0.16+hB, 12.0, 24.0, hU, [0.92,0.28,0.34], 14); // Coral-Red center R
-    pushBox(0, by-11.8, 0.16+hB, 1.8, 1.2, hU+1.5, TEAL, 0);
-    pushBox(0, by, 0.16+hT, 73.2, 25.0, 1.8, [0.12,0.58,0.76], 0);
-    pushBox(0, by, 0.16+hT+1.7, 71.0, 22.5, 0.25, [0.76,0.84,0.90], 0);
-    // Flanking surveyed Y-wing / C-wing towers E1 (-119,340), G1 (+117,340), F1 (+42,438), F2 (-42,438)
-    addDormTower(-119.1, 340.4, 42.0, 44.0, 14, WHT, TEAL, BLU_ROOF);
-    addDormTower( 116.7, 340.4, 42.0, 44.0, 14, WHT, TEAL, BLU_ROOF);
-    addDormTower( -46.0, 438.0, 46.0, 38.0, 14, SKY, TEAL, BLU_ROOF);
-    addDormTower(  46.0, 438.0, 46.0, 38.0, 14, SKY, TEAL, BLU_ROOF);
+    // Ground-floor 2-story commercial podium + entrance canopy
+    pushBox(0, by, 0.16, 74.0, 25.5, hB, TEAL, 13);
+    pushBox(0, by, 0.16+hB-0.45, 75.8, 27.2, 0.52, [0.88,0.90,0.92], 0);
+    // Stepped twin-wing polychrome massing (outer wings step slightly forward matching real KTX Khu B photo!)
+    pushBox(-30.0, by-0.8, 0.16+hB, 12.2, 24.4, hU, [0.95,0.85,0.16], 14); // Yellow outer L
+    pushBox( 30.0, by-0.8, 0.16+hB, 12.2, 24.4, hU, [0.95,0.85,0.16], 14); // Yellow outer R
+    pushBox(-18.0, by,     0.16+hB, 12.2, 24.0, hU, [0.14,0.74,0.88], 14); // Cyan mid L
+    pushBox( 18.0, by,     0.16+hB, 12.2, 24.0, hU, [0.14,0.74,0.88], 14); // Cyan mid R
+    pushBox( -6.2, by+0.8, 0.16+hB, 11.6, 23.6, hU, [0.90,0.28,0.34], 14); // Coral-Red center L
+    pushBox(  6.2, by+0.8, 0.16+hB, 11.6, 23.6, hU, [0.90,0.28,0.34], 14); // Coral-Red center R
+    // Vertical architectural teal stairwell ribs & recessed center shadow gap
+    for(const rx of [-36.2, -24.0, -12.0, 0.0, 12.0, 24.0, 36.2]){
+      pushBox(rx, by-12.1, 0.16+hB, rx===0?2.1:1.05, 1.35, hU+1.8, TEAL, 0);
+    }
+    pushBox(0, by, 0.16+hT, 74.6, 25.8, 1.9, [0.12,0.56,0.74], 0);
+    pushBox(0, by, 0.16+hT+1.8, 72.2, 23.4, 0.25, [0.78,0.82,0.86], 0);
+    // BE rooftop penthouses & stainless Inox water tanks
+    pushBox(-18, by, 0.16+hT+1.9, 14, 9, 3.0, [0.84,0.44,0.28], 0);
+    pushBox( 18, by, 0.16+hT+1.9, 14, 9, 3.0, [0.84,0.44,0.28], 0);
+    for(const tx of [-28, 0, 28]) pushTaper(tx-1.6,by,0.16+hT+2.8,0.68, tx+1.6,by,0.16+hT+2.8,0.68, [0.86,0.90,0.94], 6, 8);
+
+    // TRUE 3-WING Y-SHAPED 14-STORY TOWERS: E1 (-121, 341) & G1 (+119, 341) matching exact CAD DXF!
+    const addYWingTower=(cx,cy,angles,bodyCol)=>{
+      const hB2=6.8, hU2=37.8, hT2=hB2+hU2;
+      // Central hexagonal elevator core
+      pushTaper(cx,cy,0.16, 10.5, cx,cy,0.16+hB2, 10.5, TEAL, 13, 6);
+      pushTaper(cx,cy,0.16+hB2, 9.8, cx,cy,0.16+hT2+1.4, 9.8, bodyCol, 14, 6);
+      pushTaper(cx,cy,0.16+hT2+1.4, 10.4, cx,cy,0.16+hT2+4.2, 7.8, [0.84,0.44,0.28], 0, 6);
+      for(const deg of angles){
+        const a=deg*Math.PI/180, wx=cx+16.5*Math.cos(a), wy=cy+16.5*Math.sin(a);
+        pushOBox(wx, wy, 0.16, 26.0, 14.8, hB2, a, TEAL, 13);
+        pushOBox(wx, wy, 0.16+hB2, 25.4, 14.2, hU2, a, bodyCol, 14);
+        pushOBox(wx, wy, 0.16+hT2, 26.0, 14.8, 1.4, a, TEAL, 0);
+      }
+    };
+    addYWingTower(-121.0, 341.0, [-114, 6, 126], WHT); // E1 exact 3-wing Y-plan!
+    addYWingTower( 119.0, 341.0, [-66, 54, 174], WHT); // G1 exact 3-wing Y-plan!
+
+    // TRUE C-SHAPED BOOMERANG 14-STORY TOWERS: F1 (Right) & F2 (Left) matching exact CAD DXF!
+    const addCWingTower=(sign, bodyCol)=>{
+      const hB2=6.8, hU2=37.8, hT2=hB2+hU2;
+      const segs=[
+        [sign*24.0, 444.5, 29.0, 14.2, 0.0],
+        [sign*46.5, 434.5, 31.0, 14.2, sign*(-0.72)],
+        [sign*51.0, 405.5, 34.0, 14.6, sign*(-1.12)]
+      ];
+      for(const [sx,sy,sl,sw,ang] of segs){
+        pushOBox(sx, sy, 0.16, sl+0.6, sw+0.6, hB2, ang, TEAL, 13);
+        pushOBox(sx, sy, 0.16+hB2, sl, sw, hU2, ang, bodyCol, 14);
+        pushOBox(sx, sy, 0.16+hT2, sl+0.6, sw+0.6, 1.4, ang, TEAL, 0);
+      }
+    };
+    addCWingTower( 1, SKY); // F1 exact C-wing!
+    addCWingTower(-1, SKY); // F2 exact C-wing!
   }
 
-  // ==================== 12. LUSH CAMPUS SHADE TREES ====================
+  // ==================== 12. DENSE REALISTIC TROPICAL TREES & ROYAL PALMS (CAU VUA) ====================
   if(CAT_VIS.trees){
     const tPts=[];
-    for(let y=-62;y<=275;y+=16.5){
-      tPts.push([-43.5,y,0.18],[43.5,y,0.18],[-68.5,y,0.18],[65.5,y,0.18]);
+    // Dense overlapping shade tree corridors lining central 130×76m lot & avenues (matching real drone photo!)
+    for(let y=-62;y<=278;y+=10.5){
+      tPts.push([-43.0,y,0.18],[43.0,y,0.18]);
+      if(y%21<11) tPts.push([-68.5,y,0.18],[65.5,y,0.18]);
     }
-    // Semicircular shade trees embracing Hồ Bán Nguyệt outer green rim (R=56.5m)
-    for(let k=0;k<=12;k++){
-      const a = Math.PI * (k/12);
+    // Lush semicircular canopy backdrop around Hồ Bán Nguyệt (R=56.5m)
+    for(let k=0;k<=16;k++){
+      const a = Math.PI * (k/16);
       tPts.push([56.8*Math.cos(a), 302.9+56.8*Math.sin(a), 0.50]);
     }
-    for(let y=108;y<=268;y+=16.0){
-      for(const x of [-34,-18,18,34]){
-        if(Math.hypot(x, y-190.4)>18.5) tPts.push([x+(y%7)*0.4, y, 0.22]);
+    // Dense tropical park canopy filling Công viên Cột cờ (continuous green woods like flycam!)
+    for(let y=104;y<=274;y+=11.5){
+      for(const x of [-35,-21,-10,10,21,35]){
+        if(Math.hypot(x, y-190.4)>18.2 && Math.abs(x)>5.5 && Math.abs(y-190.4)>5.5) tPts.push([x+((y*7)%5)-2, y, 0.22]);
       }
     }
-    for(let x=-170;x<=170;x+=24){
+    // Courtyard & perimeter shade trees (BA, BB, BC, BD, exterior boulevard)
+    for(let x=-185;x<=185;x+=18){
       if(Math.abs(x)>42) tPts.push([x, -114, 0.16]);
-      tPts.push([x, -154, 0.0]);
+      tPts.push([x, -155, 0.0]);
     }
-    const leafCols=[[0.13,0.43,0.13],[0.18,0.52,0.17],[0.25,0.59,0.19],[0.31,0.65,0.22]];
+    for(const [tx,ty] of [[-122,-80],[-122,42],[134,35],[-128,118],[136,118],[-86,314],[86,314],[-95,432],[95,432]]){
+      tPts.push([tx-5,ty-4,0.38],[tx+5,ty+4,0.38]);
+    }
+
+    const leafCols=[[0.11,0.36,0.10],[0.15,0.44,0.13],[0.20,0.50,0.15],[0.25,0.54,0.16]];
     tPts.forEach(([tx,ty,tz], idx)=>{
-      const sc=0.98+((idx*37)%100)/210, th=3.1*sc;
-      pushTaper(tx,ty,tz, 0.28*sc, tx,ty,tz+th, 0.14*sc, [0.36,0.25,0.16], 0, 6);
-      pushEllip(tx,ty,tz+th+1.5*sc, 2.8*sc,2.7*sc,1.7*sc, leafCols[idx%4], 7, 5, 8);
-      pushEllip(tx+1.2*sc,ty-0.8*sc,tz+th+2.2*sc, 2.0*sc,1.9*sc,1.4*sc, leafCols[(idx+1)%4], 7, 4, 7);
-      pushEllip(tx-1.1*sc,ty+0.9*sc,tz+th+2.0*sc, 1.9*sc,2.0*sc,1.35*sc, leafCols[(idx+2)%4], 7, 4, 7);
-      pushEllip(tx+0.2*sc,ty+0.3*sc,tz+th+2.9*sc, 1.7*sc,1.7*sc,1.25*sc, leafCols[(idx+3)%4], 7, 4, 7);
+      const sc=0.92+((idx*37)%100)/180, th=3.2*sc;
+      pushTaper(tx,ty,tz, 0.26*sc, tx,ty,tz+th, 0.13*sc, [0.34,0.24,0.16], 0, 7);
+      // 5 smooth-shaded asymmetric organic canopy lobes (zero toy-ball look!)
+      const a0=(idx*1.618)%6.28;
+      pushEllip(tx,ty,tz+th+1.6*sc, 3.1*sc,2.9*sc,1.75*sc, leafCols[idx%4], 7, 5, 9);
+      pushEllip(tx+Math.cos(a0)*1.5*sc,     ty+Math.sin(a0)*1.4*sc,     tz+th+1.9*sc, 2.2*sc,2.0*sc,1.4*sc, leafCols[(idx+1)%4], 7, 4, 8);
+      pushEllip(tx+Math.cos(a0+2.1)*1.4*sc, ty+Math.sin(a0+2.1)*1.5*sc, tz+th+2.1*sc, 2.1*sc,2.1*sc,1.35*sc, leafCols[(idx+2)%4], 7, 4, 8);
+      pushEllip(tx+Math.cos(a0+4.2)*1.3*sc, ty+Math.sin(a0+4.2)*1.3*sc, tz+th+1.7*sc, 2.0*sc,1.9*sc,1.30*sc, leafCols[(idx+3)%4], 7, 4, 8);
+      pushEllip(tx+0.2*sc,                  ty-0.2*sc,                  tz+th+2.9*sc, 1.8*sc,1.8*sc,1.25*sc, leafCols[(idx+1)%4], 7, 4, 8);
     });
+
+    // Slender Tropical Royal Palms (Cau vua) flanking Cổng chính & Hồ Bán Nguyệt waterfront!
+    const palms=[
+      [-20,-106,0.3],[-15,-82,0.3],[15,-82,0.3],[20,-106,0.3],
+      [-46,301.5,0.7],[-34,301.5,0.7],[34,301.5,0.7],[46,301.5,0.7]
+    ];
+    for(const [px,py,pz] of palms){
+      pushTaper(px,py,pz, 0.24, px,py,pz+7.8, 0.14, [0.58,0.56,0.52], 0, 7);
+      pushTaper(px,py,pz+7.6, 0.15, px,py,pz+9.0, 0.13, [0.16,0.44,0.14], 7, 7); // Green crownshaft
+      for(let f=0;f<6;f++){
+        const a=f/6*Math.PI*2;
+        pushEllip(px+Math.cos(a)*1.4, py+Math.sin(a)*1.4, pz+9.2, 1.8, 0.65, 0.45, [0.18,0.50,0.15], 7, 3, 6);
+      }
+    }
   }
 
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
@@ -1253,15 +1401,17 @@ function updateDynamic(t, eye){
   };
 
   if(ST.life){
-    // 1. MOVING CARS, KTX SHUTTLE BUSES & MOTORBIKES ALONG REAL LANES!
+    // 1. MOVING CARS, KTX SHUTTLE BUSES & MOTORBIKES WITH GROUND CONTACT SHADOWS!
     const drawVehicle=(x,y,ang,col,type)=>{
       const ca=Math.cos(ang), sa=Math.sin(ang);
       if(type==="bus"){
+        dOBox(x,y,0.03, 8.6,2.65,0.02, ang, [0.10,0.11,0.13], 0); // Ground contact shadow
         dOBox(x,y,0.34, 8.2,2.35,2.45, ang, col, 6);
         dOBox(x,y,1.55, 7.6,2.42,0.88, ang, [0.12,0.20,0.30], 6); // Panoramic tinted windows
         dOBox(x+ca*4.12, y+sa*4.12, 0.72, 0.14,1.9,0.28, ang, [1.0,0.97,0.82], 8); // Headlights
         dOBox(x-ca*4.12, y-sa*4.12, 0.78, 0.14,1.9,0.26, ang, [0.98,0.16,0.14], 8); // Taillights
       } else if(type==="moto"){
+        dOBox(x,y,0.03, 2.0,0.85,0.02, ang, [0.10,0.11,0.13], 0); // Ground contact shadow
         dOBox(x,y,0.28, 1.85,0.62,0.68, ang, col, 6);
         dOBox(x-ca*0.15,y-sa*0.15,0.96, 0.44,0.44,0.62, ang, [0.16,0.46,0.84], 0); // Rider torso
         dOBox(x-ca*0.12,y-sa*0.12,1.58, 0.30,0.30,0.30, ang, [0.94,0.95,0.97], 6); // Helmet
@@ -1269,6 +1419,7 @@ function updateDynamic(t, eye){
       } else {
         const isVan=(type==="van");
         const L=isVan?5.2:4.35, W=isVan?2.05:1.85;
+        dOBox(x,y,0.03, L+0.4,W+0.3,0.02, ang, [0.10,0.11,0.13], 0); // Ground contact shadow
         dOBox(x,y,0.28, L,W, isVan?1.68:0.72, ang, col, 6);
         if(!isVan) dOBox(x-ca*0.25,y-sa*0.25,0.98, 2.35,1.58,0.58, ang, [0.14,0.20,0.28], 6);
         else dOBox(x+ca*0.9,y+sa*0.9,1.12, 2.2,2.10,0.55, ang, [0.14,0.20,0.28], 6);
