@@ -31,6 +31,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;cursor:pointer;font-size:12px;font-weight:600;color:var(--tx);border:1px solid var(--ln);background:var(--gl);border-radius:999px;transition:.15s;white-space:nowrap}
 .pill:hover{border-color:var(--ac);color:#fff}
 .pill.gold{background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(220,38,38,.22));border-color:rgba(251,191,36,.5);color:#fef3c7}
+.pill.flood{background:rgba(14,165,233,.18);border-color:rgba(56,189,248,.45);color:#bae6fd}
+.pill.flood.on{background:linear-gradient(135deg,rgba(234,88,12,.38),rgba(14,165,233,.34));border-color:rgba(251,146,60,.8);color:#fff7ed;box-shadow:0 0 16px rgba(234,88,12,.35)}
+#floodBadge{position:fixed;top:66px;right:12px;padding:8px 13px;z-index:19;display:none;align-items:center;gap:10px;font-size:12px;border-color:rgba(251,146,60,.55);background:rgba(15,23,42,.88)}
+#floodBadge.on{display:flex}
+#floodBadge .fdot{width:9px;height:9px;border-radius:50%;background:#fb923c;box-shadow:0 0 10px #f97316;flex-shrink:0}
+#floodBadge b{color:#fed7aa}
+#floodBadge small{display:block;font-size:10.5px;color:#94a3b8}
 
 /* Left Layer Tree */
 #tree{position:fixed;top:68px;left:12px;bottom:78px;width:280px;display:flex;flex-direction:column;z-index:15;transition:.2s}
@@ -81,7 +88,7 @@ table.boq td.num,table.boq th.num{text-align:right;font-variant-numeric:tabular-
 #toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(12,18,32,.95);border:1px solid var(--a2);color:#fff;font-size:12px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:.2s}
 #toast.on{opacity:1}
 @media(max-width:1120px){.brand small{display:none}#topbar{flex-wrap:wrap;gap:6px}}
-@media(max-width:720px){.mbtn{padding:5px 9px;font-size:11px}#tree{width:240px}}
+@media(max-width:720px){.mbtn{padding:5px 9px;font-size:11px}#tree{width:240px}#floodBadge{top:108px;font-size:11px}}
 .brand h1{white-space:nowrap}
 </style>
 </head>
@@ -102,6 +109,7 @@ table.boq td.num,table.boq th.num{text-align:right;font-variant-numeric:tabular-
     <button class="mbtn" id="btnProposed">🏟 Quy hoạch mới 130×76m</button>
   </div>
   <div class="top-right">
+    <button class="pill flood on" id="btnFlood" title="Bật/tắt nhanh chế độ ngập lụt 1.0m">🌊 Ngập 1.0m</button>
     <button class="pill gold" id="btnSnap">📷 Render 4K PNG</button>
     <button class="pill" id="btnInfo">🏢 Danh mục cụm nhà</button>
   </div>
@@ -115,6 +123,7 @@ table.boq td.num,table.boq th.num{text-align:right;font-variant-numeric:tabular-
 <div id="drawer" class="glass"></div>
 <nav id="dock" class="glass"></nav>
 <div id="toast"></div>
+<div id="floodBadge" class="glass"></div>
 
 <script>
 (()=>{
@@ -343,6 +352,7 @@ gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBU
   15  = Hồ Bán Nguyệt Water Surface (animated ripples, Fresnel sky reflection, night LED fountain glow)
   16  = Fountain Water Plumes (sparkling animated mist jets + multicolored night LED illumination)
   17  = 3D Animated Rain Streaks (silvery sunlit / lamp-lit raindrops)
+  18  = Turbid Urban Floodwater (flowing muddy Saigon rainwater + foam swirls + rain ripples)
 */
 const mainProg = linkProg(
 `#version 300 es
@@ -359,7 +369,7 @@ in vec3 vW; in vec3 vN; in vec3 vCol; in float vMat; in vec2 vUV; in vec4 vLP;
 uniform sampler2D uShadowMap; uniform sampler2D uAtlas;
 uniform vec3 uCutMax; uniform vec3 uCamPos;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyTop; uniform vec3 uSkyHor;
-uniform float uNight; uniform float uExp; uniform float uTime; uniform float uShInv; uniform float uRain;
+uniform float uNight; uniform float uExp; uniform float uTime; uniform float uShInv; uniform float uRain; uniform float uFloodZ;
 out vec4 oCol;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -588,6 +598,46 @@ void main(){
     // Silvery 3D raindrop streaks
     alb=mix(vec3(0.76,0.86,0.96), vec3(0.55,0.72,0.95), uNight);
     emis=mix(0.35, 0.85, uNight); rough=0.10;
+  } else if(mid==18.0){
+    // PHOTOREALISTIC SAIGON URBAN FLOODWATER (1m turbid ochre-brown flowing storm water + raindrop ripples + foam streaks!)
+    vec2 flowP = vW.xy + vec2(sin(vW.y*0.03+uTime*0.4)*1.4, uTime*1.85);
+    float w1 = sin(flowP.x*0.85 + flowP.y*0.62)*0.48;
+    float w2 = cos(flowP.x*1.95 - flowP.y*1.45 + uTime*2.6)*0.34;
+    float w3 = sin(vW.x*3.6 + vW.y*3.2 + uTime*3.8)*0.18;
+    float silt = fbm3(vW.xy*0.048 + vec2(0.0, uTime*0.14));
+    float swirl = fbm3(vW.xy*0.18 + vec2(sin(uTime*0.2)*0.8, uTime*0.36));
+    float rip = rainRipples(vW.xy*1.15, uTime) * max(uRain, 0.22);
+    N = normalize(vec3((w1+w2+w3)*0.048 + rip*0.16, (w2-w1+w3)*0.048 - rip*0.16, 1.0));
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 deepMud = vec3(0.19, 0.16, 0.11);
+    vec3 shalMud = vec3(0.34, 0.28, 0.18);
+    vec3 baseMud = mix(deepMud, shalMud, clamp(silt*0.85 + swirl*0.25, 0.0, 1.0));
+    float foam = smoothstep(0.68, 0.88, swirl)*0.24 + rip*0.30;
+    vec3 skyR = mix(mix(uSkyHor, vec3(0.52,0.58,0.64), uRain*0.65)*0.90, mix(uSkyTop, vec3(0.36,0.42,0.50), uRain*0.70)*0.84, 0.45);
+    alb = mix(baseMud, skyR, clamp(0.16 + fres*0.62, 0.0, 0.78)) + vec3(0.84, 0.82, 0.76)*foam;
+    metal = 0.24; rough = 0.06; reflMix = 0.66;
+    if(uNight>0.5){
+      float lampShimmer = smoothstep(0.55, 0.92, abs(w1+w2));
+      alb += vec3(0.85, 0.62, 0.28)*lampShimmer*0.18;
+      emis = 0.08 + lampShimmer*0.16;
+    }
+  }
+
+  // Realistic 1.0m flood submersion darkening, capillary wet-soak watermark & waterline foam meniscus!
+  if(uFloodZ > 0.02 && mid != 18.0 && mid != 17.0 && mid != 16.0){
+    float dz = vW.z - uFloodZ;
+    if(dz < 0.0){
+      alb = mix(alb*0.40, vec3(0.18, 0.15, 0.10), 0.56);
+      rough = 0.34;
+      emis *= 0.25;
+    } else if(dz < 0.44){
+      float soak = 1.0 - smoothstep(0.0, 0.44, dz);
+      alb *= mix(1.0, 0.52, soak);
+      rough = mix(rough, 0.15, soak);
+      reflMix = max(reflMix, soak*0.24);
+      float rim = 1.0 - smoothstep(0.0, 0.065, dz);
+      alb = mix(alb, vec3(0.76, 0.73, 0.66), rim*0.40);
+    }
   }
 
   // Physically-Based Saigon Aerial Daylight: Warm Sun Key + Neutral-Cool Sky Fill + Ground Bounce (Zero Neon-Blue Cast!)
@@ -651,7 +701,7 @@ const MU={
   skyTop:gl.getUniformLocation(mainProg,"uSkyTop"),skyHor:gl.getUniformLocation(mainProg,"uSkyHor"),
   night:gl.getUniformLocation(mainProg,"uNight"),exp:gl.getUniformLocation(mainProg,"uExp"),
   time:gl.getUniformLocation(mainProg,"uTime"),shInv:gl.getUniformLocation(mainProg,"uShInv"),
-  rain:gl.getUniformLocation(mainProg,"uRain")
+  rain:gl.getUniformLocation(mainProg,"uRain"),floodZ:gl.getUniformLocation(mainProg,"uFloodZ")
 };
 
 const vao=gl.createVertexArray(), vbo=gl.createBuffer(), skyVao=gl.createVertexArray();
@@ -1355,15 +1405,15 @@ const WEATHER={
 const ST={
   mode:"existing", // "existing" | "proposed"
   yaw:-1.5708, pitch:0.42, dist:275, tx:0, ty:55, tz:12,
-  preset:"morning", weather:"sunny", life:true,
+  preset:"morning", weather:"rain", life:true, flood:1.0,
   sunAz:132, sunEl:54, exp:1.02,
   cutX:1, cutY:1, showLabels:true, relax:false, activeDrawer:null
 };
 
-/* ==================== 4B. LIVING WORLD ENGINE (XE CHẠY · NGƯỜI ĐI BỘ · CHIM BAY · MƯA 3D) ==================== */
+/* ==================== 4B. LIVING WORLD & 1.0m FLOOD ENGINE (NƯỚC NGẬP · XUỒNG CỨU HỘ · XE · SINH VIÊN · MƯA 3D) ==================== */
 let dynBuf = new Float32Array(260000);
 function updateDynamic(t, eye){
-  if(!ST.life && ST.weather!=="rain"){ dynCount=0; return; }
+  if(!ST.life && ST.weather!=="rain" && ST.flood<=0.02){ dynCount=0; return; }
   let off=0;
   const ensure=(need)=>{
     if(off+need>dynBuf.length){ const nb=new Float32Array(dynBuf.length*2); nb.set(dynBuf); dynBuf=nb; }
@@ -1396,31 +1446,71 @@ function updateDynamic(t, eye){
     dQuad(x1,y1,z0, x2,y2,z0, x2,y2,z1, x1,y1,z1, r,g,b, mid);
   };
 
+  const fZ = ST.flood;
+  const flooded = fZ >= 0.35;
+  const deepFlood = fZ >= 0.45;
+  const hazOn = (Math.floor(t * 2.4) % 2 === 0);
+
+  // 0. FULL-CAMPUS TURBID URBAN FLOODWATER PLANE (exact elevation Z = ST.flood, lightweight 2x2 quads!)
+  if(fZ > 0.02){
+    const wz = fZ + 0.012;
+    const xs = [-480, 0, 480], ys = [-340, 140, 620];
+    for(let ix=0;ix<2;ix++){
+      for(let iy=0;iy<2;iy++){
+        dQuad(xs[ix],ys[iy],wz, xs[ix+1],ys[iy],wz, xs[ix+1],ys[iy+1],wz, xs[ix],ys[iy+1],wz, 0.28,0.23,0.16, 18);
+      }
+    }
+  }
+
   if(ST.life){
-    // 1. MOVING CARS, KTX SHUTTLE BUSES & MOTORBIKES WITH GROUND CONTACT SHADOWS!
-    const drawVehicle=(x,y,ang,col,type)=>{
+    // Helper: V-shaped foamy white water wake for wading buses, vans & rescue boats
+    const drawWake=(x,y,z,ang,len,wid)=>{
       const ca=Math.cos(ang), sa=Math.sin(ang);
+      const bx=x-ca*len, by=y-sa*len;
+      const lx=-sa*wid, ly=ca*wid;
+      dQuad(x-sa*wid*0.32, y+ca*wid*0.32, z, x+sa*wid*0.32, y-ca*wid*0.32, z,
+            bx+lx, by+ly, z, bx-lx, by-ly, z, 0.88,0.90,0.88, 16);
+    };
+
+    // 1. FLOOD-AWARE VEHICLES (Stalled half-submerged cars/motos w/ blinking hazard lights + slow wading KTX buses w/ wakes!)
+    const drawVehicle=(x,y,ang,col,type,stalled,ph)=>{
+      const ca=Math.cos(ang), sa=Math.sin(ang);
+      const bob = (stalled && fZ>=0.75) ? Math.sin(t*2.1+ph)*0.035 : 0;
+      const hzCol = hazOn ? [1.0, 0.58, 0.04] : [0.42, 0.24, 0.04];
       if(type==="bus"){
-        dOBox(x,y,0.03, 8.6,2.65,0.02, ang, [0.10,0.11,0.13], 0); // Ground contact shadow
+        if(!flooded) dOBox(x,y,0.03, 8.6,2.65,0.02, ang, [0.10,0.11,0.13], 0);
         dOBox(x,y,0.34, 8.2,2.35,2.45, ang, col, 6);
-        dOBox(x,y,1.55, 7.6,2.42,0.88, ang, [0.12,0.20,0.30], 6); // Panoramic tinted windows
-        dOBox(x+ca*4.12, y+sa*4.12, 0.72, 0.14,1.9,0.28, ang, [1.0,0.97,0.82], 8); // Headlights
-        dOBox(x-ca*4.12, y-sa*4.12, 0.78, 0.14,1.9,0.26, ang, [0.98,0.16,0.14], 8); // Taillights
+        dOBox(x,y,1.55, 7.6,2.42,0.88, ang, [0.12,0.20,0.30], 6);
+        dOBox(x+ca*4.12, y+sa*4.12, Math.max(0.72, fZ+0.04), 0.14,1.9,0.28, ang, [1.0,0.97,0.82], 8);
+        dOBox(x-ca*4.12, y-sa*4.12, Math.max(0.78, fZ+0.04), 0.14,1.9,0.26, ang, stalled?hzCol:[0.98,0.16,0.14], 8);
+        if(flooded && !stalled){
+          drawWake(x+ca*3.4, y+sa*3.4, fZ+0.035, ang, 7.5, 2.5);
+          drawWake(x-ca*3.2, y-sa*3.2, fZ+0.032, ang, 6.0, 2.2);
+        }
       } else if(type==="moto"){
-        dOBox(x,y,0.03, 2.0,0.85,0.02, ang, [0.10,0.11,0.13], 0); // Ground contact shadow
-        dOBox(x,y,0.28, 1.85,0.62,0.68, ang, col, 6);
-        dOBox(x-ca*0.15,y-sa*0.15,0.96, 0.44,0.44,0.62, ang, [0.16,0.46,0.84], 0); // Rider torso
-        dOBox(x-ca*0.12,y-sa*0.12,1.58, 0.30,0.30,0.30, ang, [0.94,0.95,0.97], 6); // Helmet
-        dOBox(x+ca*0.92,y+sa*0.92,0.72, 0.12,0.22,0.16, ang, [1.0,0.97,0.84], 8); // Headlight
+        if(!flooded) dOBox(x,y,0.03, 2.0,0.85,0.02, ang, [0.10,0.11,0.13], 0);
+        dOBox(x,y,0.28+bob, 1.85,0.62,0.68, ang, col, 6);
+        const rcCol = flooded ? [0.10,0.62,0.96] : [0.16,0.46,0.84];
+        dOBox(x-ca*0.15,y-sa*0.15,0.96+bob, 0.48,0.52,0.64, ang, rcCol, 0);
+        dOBox(x-ca*0.12,y-sa*0.12,1.60+bob, 0.30,0.30,0.30, ang, [0.94,0.95,0.97], 6);
+        if(!stalled) dOBox(x+ca*0.92,y+sa*0.92,0.72, 0.12,0.22,0.16, ang, [1.0,0.97,0.84], 8);
+        else if(fZ<1.35) dOBox(x-ca*0.92,y-sa*0.92,0.78+bob, 0.12,0.24,0.16, ang, hzCol, 8);
       } else {
         const isVan=(type==="van");
         const L=isVan?5.2:4.35, W=isVan?2.05:1.85;
-        dOBox(x,y,0.03, L+0.4,W+0.3,0.02, ang, [0.10,0.11,0.13], 0); // Ground contact shadow
-        dOBox(x,y,0.28, L,W, isVan?1.68:0.72, ang, col, 6);
-        if(!isVan) dOBox(x-ca*0.25,y-sa*0.25,0.98, 2.35,1.58,0.58, ang, [0.14,0.20,0.28], 6);
-        else dOBox(x+ca*0.9,y+sa*0.9,1.12, 2.2,2.10,0.55, ang, [0.14,0.20,0.28], 6);
-        dOBox(x+ca*(L*0.5+0.04), y+sa*(L*0.5+0.04), 0.56, 0.10,W*0.84,0.20, ang, [1.0,0.97,0.82], 8);
-        dOBox(x-ca*(L*0.5+0.04), y-sa*(L*0.5+0.04), 0.60, 0.10,W*0.84,0.20, ang, [0.98,0.15,0.14], 8);
+        if(!flooded) dOBox(x,y,0.03, L+0.4,W+0.3,0.02, ang, [0.10,0.11,0.13], 0);
+        dOBox(x,y,0.28+bob, L,W, isVan?1.68:0.72, ang, col, 6);
+        if(!isVan) dOBox(x-ca*0.25,y-sa*0.25,0.98+bob, 2.35,1.58,0.58, ang, [0.14,0.20,0.28], 6);
+        else dOBox(x+ca*0.9,y+sa*0.9,1.12+bob, 2.2,2.10,0.55, ang, [0.14,0.20,0.28], 6);
+        if(stalled){
+          // Blinking amber hazard flashers on roof/mirrors & corners above waterline
+          dOBox(x+ca*(L*0.48), y+sa*(L*0.48), Math.max(0.62, Math.min(1.06, fZ+0.02))+bob, 0.16,W*0.92,0.18, ang, hzCol, 8);
+          dOBox(x-ca*(L*0.48), y-sa*(L*0.48), Math.max(0.66, Math.min(1.08, fZ+0.02))+bob, 0.16,W*0.92,0.18, ang, hzCol, 8);
+        } else {
+          dOBox(x+ca*(L*0.5+0.04), y+sa*(L*0.5+0.04), 0.56, 0.10,W*0.84,0.20, ang, [1.0,0.97,0.82], 8);
+          dOBox(x-ca*(L*0.5+0.04), y-sa*(L*0.5+0.04), 0.60, 0.10,W*0.84,0.20, ang, [0.98,0.15,0.14], 8);
+          if(flooded) drawWake(x+ca*1.8, y+sa*1.8, fZ+0.032, ang, 5.2, 1.9);
+        }
       }
     };
     const wrap=(v,lo,hi)=>lo+(((v-lo)%(hi-lo))+(hi-lo))%(hi-lo);
@@ -1439,12 +1529,14 @@ function updateDynamic(t, eye){
         {lane:-145.2,dir:-1,spd:19.0,ph: 280,col:[0.12,0.58,0.88],type:"moto"}
       ];
       for(const v of extVehs){
-        const vx=wrap(v.ph + v.dir*v.spd*t, -250, 250);
-        drawVehicle(vx, v.lane, v.dir>0?0:Math.PI, v.col, v.type);
+        const stalled = flooded && (v.type==="car" || v.type==="moto" || (v.type==="van" && fZ>=1.15) || (v.type==="bus" && fZ>=1.65));
+        const spdMul = stalled ? 0 : (flooded ? (v.type==="bus"?0.34:0.22) : 1.0);
+        const vx=wrap(v.ph + v.dir*v.spd*spdMul*t, -250, 250);
+        drawVehicle(vx, v.lane, v.dir>0?0:Math.PI, v.col, v.type, stalled, v.ph);
       }
-      // Inner Dual Avenues (Left Ave X=-58, Right Ave X=+55) & Cross-Streets
+      // Inner Dual Avenues (Left Ave X=-58, Right Ave X=+55)
       const inVehs=[
-        {x:-55.2,dir: 1,spd:9.5, ph:-60, col:[0.12,0.66,0.46],type:"bus"}, // KTX Electric Shuttle!
+        {x:-55.2,dir: 1,spd:9.5, ph:-60, col:[0.12,0.66,0.46],type:"bus"},
         {x:-60.8,dir:-1,spd:10.5,ph: 90, col:[0.92,0.94,0.97],type:"car"},
         {x:-54.0,dir: 1,spd:13.0,ph:140, col:[0.88,0.26,0.18],type:"moto"},
         {x:-62.0,dir:-1,spd:13.0,ph:210, col:[0.18,0.42,0.84],type:"moto"},
@@ -1454,64 +1546,136 @@ function updateDynamic(t, eye){
         {x: 51.2,dir:-1,spd:12.5,ph: 65, col:[0.92,0.94,0.96],type:"moto"}
       ];
       for(const v of inVehs){
-        const vy=wrap(v.ph + v.dir*v.spd*t, -108, 290);
-        drawVehicle(v.x, vy, v.dir>0?Math.PI*0.5:-Math.PI*0.5, v.col, v.type);
+        const stalled = flooded && (v.type==="car" || v.type==="moto" || (v.type==="van" && fZ>=1.15) || (v.type==="bus" && fZ>=1.65));
+        const spdMul = stalled ? 0 : (flooded ? (v.type==="bus"?0.36:0.24) : 1.0);
+        const vy=wrap(v.ph + v.dir*v.spd*spdMul*t, -108, 290);
+        drawVehicle(v.x, vy, v.dir>0?Math.PI*0.5:-Math.PI*0.5, v.col, v.type, stalled, v.ph);
       }
     }
 
-    // 2. ANIMATED WALKING STUDENTS & JOGGERS (stride legs, swinging arms, varied student outfits!)
+    // 1B. ORANGE RESCUE INFLATABLE BOATS (XUỒNG CỨU HỘ MÀU CAM) PATROLLING FLOODED CAMPUS WHEN fZ >= 0.45m!
+    if(deepFlood){
+      const drawRescueBoat=(x,y,ang,ph)=>{
+        const ca=Math.cos(ang), sa=Math.sin(ang);
+        const bz = fZ - 0.08 + Math.sin(t*3.0 + ph)*0.05;
+        const org=[0.98, 0.36, 0.05], dark=[0.16, 0.19, 0.24], vest=[0.98, 0.86, 0.08];
+        // Inflatable twin pontoons, bow cone & floor
+        dOBox(x, y, bz, 4.4, 2.05, 0.48, ang, org, 0);
+        dOBox(x+ca*2.35, y+sa*2.35, bz+0.04, 1.05, 1.35, 0.44, ang, org, 0);
+        dOBox(x-ca*0.15, y-sa*0.15, bz+0.12, 3.2, 1.22, 0.30, ang, dark, 0);
+        // White rescue side-stripe & stern outboard motor
+        dOBox(x, y, bz+0.34, 3.6, 2.10, 0.08, ang, [0.96,0.97,0.98], 0);
+        dOBox(x-ca*2.32, y-sa*2.32, bz+0.16, 0.52, 0.42, 0.62, ang, [0.12,0.14,0.18], 6);
+        // 2 Rescuers in bright yellow life vests + orange helmets
+        dOBox(x+ca*0.75, y+sa*0.75, bz+0.40, 0.44, 0.52, 0.68, ang, vest, 0);
+        dOBox(x+ca*0.75, y+sa*0.75, bz+1.10, 0.30, 0.30, 0.28, ang, [0.98,0.42,0.06], 6);
+        dOBox(x-ca*0.85, y-sa*0.85, bz+0.40, 0.44, 0.52, 0.68, ang, vest, 0);
+        dOBox(x-ca*0.85, y-sa*0.85, bz+1.10, 0.30, 0.30, 0.28, ang, [0.98,0.42,0.06], 6);
+        // Bow searchlight & amber rescue beacon
+        dOBox(x+ca*2.72, y+sa*2.72, bz+0.34, 0.22, 0.32, 0.22, ang, [1.0,0.98,0.85], 8);
+        dOBox(x-ca*2.18, y-sa*2.18, bz+0.82, 0.20, 0.20, 0.22, ang, hazOn?[1.0,0.48,0.04]:[0.98,0.14,0.10], 8);
+        // Trailing white water wake
+        drawWake(x-ca*2.1, y-sa*2.1, fZ+0.032, ang, 7.2, 2.1);
+      };
+      // 5 rescue boats covering Cổng chính, both avenues, boulevard & Hồ Bán Nguyệt axis
+      const b1u = (t*0.11)%2.0;
+      const b1dir = b1u<1.0?1:-1;
+      const b1y = b1u<1.0 ? (-124 + b1u*105) : (-19 - (b1u-1.0)*105);
+      drawRescueBoat(-6.5 + Math.sin(t*0.5)*3.5, b1y, b1dir>0?Math.PI*0.5:-Math.PI*0.5, 0.4);
+      const b2y = wrap(-95 + t*6.8, -120, 275);
+      drawRescueBoat(-57.5, b2y, Math.PI*0.5, 1.7);
+      const b3y = wrap(245 - t*6.4, -120, 275);
+      drawRescueBoat(55.0, b3y, -Math.PI*0.5, 2.9);
+      const b4x = wrap(-140 + t*7.5, -220, 220);
+      drawRescueBoat(b4x, -137.8, 0, 4.1);
+      const b5y = wrap(155 + t*5.2, 130, 295);
+      drawRescueBoat(14.0 + Math.cos(t*0.4)*4.0, b5y, Math.PI*0.5, 5.3);
+
+      // Floating flood debris & foam patches drifting gently southward across flooded avenues/plaza
+      for(let i=0;i<26;i++){
+        const dx = ((i*37.3)%160) - 80;
+        const dy = wrap(-145 + i*19.5 - t*1.4, -155, 290);
+        const da = i*1.1 + t*0.35;
+        const isCone = (i%4===0);
+        dOBox(dx, dy, fZ+0.015, isCone?0.45:1.15, isCone?0.45:0.32, isCone?0.42:0.08, da,
+              isCone?[0.98,0.40,0.06]:(i%2?[0.52,0.38,0.24]:[0.86,0.88,0.86]), 0);
+      }
+    }
+
+    // 2. ANIMATED STUDENTS (Walk/jog normally when dry; wade in vivid Saigon raincoats w/ water ripples when flooded!)
     const shirts=[[0.14,0.48,0.88],[0.94,0.95,0.97],[0.92,0.34,0.38],[0.18,0.66,0.46],[0.96,0.76,0.20],[0.56,0.38,0.84],[0.94,0.56,0.22]];
-    const drawPerson=(x,y,z,ang,phase,shirt,isJog=false)=>{
+    const raincoats=[[0.08,0.62,0.96],[0.98,0.82,0.10],[0.96,0.34,0.62],[0.14,0.76,0.52],[0.98,0.48,0.12],[0.62,0.42,0.94]];
+    const drawPerson=(x,y,z,ang,phase,shirt,isJog=false,idx=0)=>{
+      const subDepth = fZ - z;
+      if(subDepth > 1.38) return; // Too deep to stand on foot
       const ca=Math.cos(ang), sa=Math.sin(ang);
-      const sw=Math.sin(phase)*(isJog?0.30:0.18), bob=Math.abs(Math.sin(phase))*(isJog?0.10:0.04);
-      // Two striding legs
-      dOBox(x+ca*sw-sa*0.11, y+sa*sw+ca*0.11, z, 0.22,0.18,0.78, ang, [0.16,0.20,0.28], 0);
-      dOBox(x-ca*sw+sa*0.11, y-sa*sw-ca*0.11, z, 0.22,0.18,0.78, ang, [0.16,0.20,0.28], 0);
-      // Torso + backpack
-      dOBox(x, y, z+0.78+bob, 0.34,0.48,0.62, ang, shirt, 0);
-      dOBox(x-ca*0.22, y-sa*0.22, z+0.90+bob, 0.16,0.34,0.42, ang, [0.22,0.24,0.30], 0);
-      // Head
-      dOBox(x, y, z+1.44+bob, 0.28,0.28,0.30, ang, [0.92,0.76,0.64], 0);
+      const wading = subDepth > 0.25;
+      const pUse = wading ? phase*0.42 : phase;
+      const sw=Math.sin(pUse)*(wading?0.12:(isJog?0.30:0.18)), bob=Math.abs(Math.sin(pUse))*(wading?0.025:(isJog?0.10:0.04));
+      if(!wading){
+        dOBox(x+ca*sw-sa*0.11, y+sa*sw+ca*0.11, z, 0.22,0.18,0.78, ang, [0.16,0.20,0.28], 0);
+        dOBox(x-ca*sw+sa*0.11, y-sa*sw-ca*0.11, z, 0.22,0.18,0.78, ang, [0.16,0.20,0.28], 0);
+        dOBox(x, y, z+0.78+bob, 0.34,0.48,0.62, ang, shirt, 0);
+        dOBox(x-ca*0.22, y-sa*0.22, z+0.90+bob, 0.16,0.34,0.42, ang, [0.22,0.24,0.30], 0);
+        dOBox(x, y, z+1.44+bob, 0.28,0.28,0.30, ang, [0.92,0.76,0.64], 0);
+      } else {
+        // Wading student wearing colorful plastic raincoat + hood + circular waist water ripple!
+        const rc = raincoats[idx % raincoats.length];
+        dOBox(x, y, Math.max(z+0.35, fZ-0.18)+bob, 0.44,0.58,0.92, ang, rc, 0); // Poncho raincoat body
+        dOBox(x, y, z+1.44+bob, 0.30,0.30,0.32, ang, [0.92,0.76,0.64], 0); // Face
+        dOBox(x-ca*0.04, y-sa*0.04, z+1.52+bob, 0.36,0.36,0.26, ang, rc, 0); // Raincoat hood
+        // White foam ring around waist at waterline
+        const rSz = 0.85 + 0.15*Math.sin(t*4.5 + idx);
+        dQuad(x-rSz,y-rSz,fZ+0.028, x+rSz,y-rSz,fZ+0.028, x+rSz,y+rSz,fZ+0.028, x-rSz,y+rSz,fZ+0.028, 0.86,0.88,0.86, 16);
+      }
     };
-    // 2a. Students strolling Hồ Bán Nguyệt inner crescent promenade (R=29.6m) & south waterfront!
+    // 2a. Hồ Bán Nguyệt students (stroll waterfront when dry; climb onto dry upper granite tiers R=50.5m, z=1.56m when flooded!)
     for(let i=0;i<14;i++){
       const dir=(i%2===0)?1:-1;
-      const a=0.08 + ((i*0.22 + t*0.032*dir)%2.96 + 2.96)%2.96;
-      const r=29.6 + (i%3-1)*0.6;
+      const spd=deepFlood?0.008:0.032;
+      const a=0.08 + ((i*0.22 + t*spd*dir)%2.96 + 2.96)%2.96;
+      const r=deepFlood ? (50.2 + (i%2)*1.2) : (29.6 + (i%3-1)*0.6);
+      const pz=deepFlood ? 1.56 : 0.62;
       const px=r*Math.cos(a), py=302.9+r*Math.sin(a);
-      drawPerson(px, py, 0.62, a + (dir>0?Math.PI*0.5:-Math.PI*0.5), t*5.8+i*1.9, shirts[i%shirts.length]);
+      drawPerson(px, py, pz, a + (dir>0?Math.PI*0.5:-Math.PI*0.5), t*5.8+i*1.9, shirts[i%shirts.length], false, i);
     }
     for(let i=0;i<8;i++){
       const dir=(i%2===0)?1:-1;
-      const px=wrap(-40 + i*11 + dir*1.5*t, -46, 46);
-      drawPerson(px, 301.2+(i%2)*1.0, 0.72, dir>0?0:Math.PI, t*5.4+i*2.1, shirts[(i+3)%shirts.length]);
+      const px=wrap(-40 + i*11 + dir*(flooded?0.55:1.5)*t, -46, 46);
+      drawPerson(px, 301.2+(i%2)*1.0, 0.72, dir>0?0:Math.PI, t*5.4+i*2.1, shirts[(i+3)%shirts.length], false, i+2);
     }
-    // 2b. Students walking in Công viên Cột cờ & around Cổng chính
+    // 2b. Students around Công viên Cột cờ & Cổng chính (wading in raincoats + dry watchers on 5-flag plinth z=1.28m!)
     for(let i=0;i<8;i++){
-      const ang=(i/8)*Math.PI*2 + t*0.09*(i%2?1:-1);
+      const ang=(i/8)*Math.PI*2 + t*(flooded?0.035:0.09)*(i%2?1:-1);
       const r=11.5+(i%2)*2.2;
-      drawPerson(r*Math.cos(ang), 190.4+r*Math.sin(ang), 0.30, ang+(i%2?Math.PI*0.5:-Math.PI*0.5), t*5.2+i, shirts[(i+1)%shirts.length]);
+      drawPerson(r*Math.cos(ang), 190.4+r*Math.sin(ang), 0.30, ang+(i%2?Math.PI*0.5:-Math.PI*0.5), t*5.2+i, shirts[(i+1)%shirts.length], false, i+4);
     }
-    for(let i=0;i<6;i++){
+    for(let i=0;i<8;i++){
       const dir=(i%2===0)?1:-1;
-      const px=wrap(-22 + i*8.5 + dir*1.4*t, -36, 36);
-      drawPerson(px, -124.2+(i%2)*1.2, 0.16, dir>0?0:Math.PI, t*5.6+i*1.7, shirts[(i+4)%shirts.length]);
+      const px=wrap(-26 + i*7.5 + dir*(flooded?0.52:1.4)*t, -36, 36);
+      drawPerson(px, -124.2+(i%2)*1.4, 0.16, dir>0?0:Math.PI, t*5.6+i*1.7, shirts[(i+4)%shirts.length], false, i+1);
     }
-    // 2c. Active sports / joggers in Central 130×76m Lot!
+    if(deepFlood){
+      // 4 students taking dry refuge atop the Cổng chính 5-flag plinth (z=1.28m) watching the 1m flood
+      for(let i=0;i<4;i++){
+        drawPerson(-4.5+i*3.0, -97.0, 1.28, -Math.PI*0.5, i*1.1, raincoats[i%raincoats.length], false, i);
+      }
+    }
+    // 2c. Central 130×76m Lot (joggers/football when dry; wading students crossing when flooded!)
     if(ST.mode==="proposed"){
       for(let i=0;i<8;i++){
-        const u=((t*3.8 + i*22)%180);
+        const u=((t*(flooded?1.1:3.8) + i*22)%180);
         let jx,jy,ja;
         if(u<85){ jx=-29.6-(i%2)*1.4; jy=36-u; ja=-Math.PI*0.5; }
         else if(u<95){ const a=Math.PI+(u-85)/10*Math.PI; jx=29.6*Math.cos(a); jy=-49+8*Math.sin(a); ja=a+Math.PI*0.5; }
         else { jx=29.6+(i%2)*1.4; jy=-49+(u-95); ja=Math.PI*0.5; }
-        drawPerson(jx, jy, 0.30, ja, t*9.5+i*1.3, shirts[(i+2)%shirts.length], true);
+        drawPerson(jx, jy, 0.30, ja, t*9.5+i*1.3, shirts[(i+2)%shirts.length], !flooded, i+3);
       }
     } else {
       for(let i=0;i<6;i++){
-        const a=t*(0.65+0.12*(i%3))+i*1.1;
+        const a=t*(flooded?0.22:(0.65+0.12*(i%3)))+i*1.1;
         const px=Math.cos(a)*(12+i*2.2), py=-20+Math.sin(a*1.3)*(18+i*3.0);
-        drawPerson(px, py, 0.26, Math.atan2(Math.cos(a*1.3),-Math.sin(a)), t*8.5+i, i%2?[0.94,0.18,0.18]:[0.14,0.48,0.92], true);
+        drawPerson(px, py, 0.26, Math.atan2(Math.cos(a*1.3),-Math.sin(a)), t*8.5+i, i%2?[0.94,0.18,0.18]:[0.14,0.48,0.92], !flooded, i+5);
       }
     }
 
@@ -1521,16 +1685,15 @@ function updateDynamic(t, eye){
       const wx=-sa*sz, wy=ca*sz, dz=Math.sin(flap)*sz*0.58;
       const fx=ca*sz*0.55, fy=sa*sz*0.55;
       const r=col[0], g=col[1], b=col[2];
-      // Left & right swept V-wings (double-sided for crisp visibility from above & below!)
       dTri(x+fx,y+fy,z, x-fx,y-fy,z, x+wx,y+wy,z+dz, r,g,b, 0);
       dTri(x-fx,y-fy,z, x+fx,y+fy,z, x+wx,y+wy,z+dz, r*0.86,g*0.86,b*0.90, 0);
       dTri(x+fx,y+fy,z, x-wx,y-wy,z+dz, x-fx,y-fy,z, r,g,b, 0);
       dTri(x-fx,y-fy,z, x-wx,y-wy,z+dz, x+fx,y+fy,z, r*0.86,g*0.86,b*0.90, 0);
     };
     const flocks=[
-      {cx:0, cy:322, z:28, r:38, n:10, spd:0.34, sz:1.25, col:[0.96,0.97,0.99]}, // White birds circling Hồ Bán Nguyệt
-      {cx:0, cy:155, z:44, r:56, n: 8, spd:0.26, sz:1.40, col:[0.22,0.25,0.32]}, // High soaring swallows over park
-      {cx:0, cy:-55, z:34, r:48, n: 8, spd:0.30, sz:1.30, col:[0.94,0.96,0.98]}  // Graceful flock over Cổng chính & field
+      {cx:0, cy:322, z:28, r:38, n:10, spd:0.34, sz:1.25, col:[0.96,0.97,0.99]},
+      {cx:0, cy:155, z:44, r:56, n: 8, spd:0.26, sz:1.40, col:[0.22,0.25,0.32]},
+      {cx:0, cy:-55, z:34, r:48, n: 8, spd:0.30, sz:1.30, col:[0.94,0.96,0.98]}
     ];
     for(const fl of flocks){
       for(let i=0;i<fl.n;i++){
@@ -1682,7 +1845,7 @@ function renderFrame(now, hudScale=null){
   gl.uniformMatrix4fv(MU.vp,false,vp); gl.uniformMatrix4fv(MU.lightVP,false,lVP); gl.uniform3fv(MU.cutMax,cutMax);
   gl.uniform3fv(MU.camPos,eye); gl.uniform3fv(MU.sunDir,sunDir); gl.uniform3fv(MU.sunCol,pr.sun);
   gl.uniform3fv(MU.skyTop,pr.top); gl.uniform3fv(MU.skyHor,pr.hor); gl.uniform1f(MU.night,pr.night); gl.uniform1f(MU.exp,ST.exp);
-  gl.uniform1f(MU.time,tSec); gl.uniform1f(MU.shInv, 1.0/SH_SIZE); gl.uniform1f(MU.rain,wt.rain);
+  gl.uniform1f(MU.time,tSec); gl.uniform1f(MU.shInv, 1.0/SH_SIZE); gl.uniform1f(MU.rain,wt.rain); gl.uniform1f(MU.floodZ, ST.flood);
   gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
 
   // Dynamic Living World Pass (animated traffic, walking students, flapping birds, 3D rain!)
@@ -1799,26 +1962,49 @@ function renderDock(){
   });
 }
 
+function syncFloodUI(){
+  const btn=document.getElementById("btnFlood");
+  const bdg=document.getElementById("floodBadge");
+  if(ST.flood>0.02){
+    btn.className="pill flood on";
+    btn.textContent=`🌊 Ngập ${ST.flood.toFixed(1)}m`;
+    const lvl=ST.flood>=1.5?"NGẬP SÂU KHẨN CẤP":(ST.flood>=0.8?"CẢNH BÁO NGẬP SÂU":(ST.flood>=0.35?"NGẬP CỤC BỘ":"ĐỌNG NƯỚC"));
+    const wTxt=ST.weather==="rain"?"Đang mưa lớn Sài Gòn":"Trời ngớt mưa";
+    bdg.className="glass on";
+    bdg.innerHTML=`<span class="fdot"></span><div><b>🌊 MỰC NƯỚC NGẬP: ${ST.flood.toFixed(2)} m · ${lvl}</b><small>${wTxt} · Xe con chết máy · Xuồng cứu hộ tuần tra</small></div>`;
+  } else {
+    btn.className="pill flood";
+    btn.textContent="🌊 Bật ngập 1.0m";
+    bdg.className="glass";
+  }
+}
+
 function renderDrawer(){
   const d=document.getElementById("drawer");
   if(!ST.activeDrawer){d.classList.remove("on");return;}
   d.classList.add("on");
   if(ST.activeDrawer==="light"){
+    const fPresets=[0, 0.5, 1.0, 1.5, 2.0];
     d.innerHTML=`<div class="btn-row" style="margin-bottom:6px">${Object.entries(PRESETS).map(([k,v])=>`<button class="bt ${ST.preset===k?"gold":""}" data-p="${k}">${v.vi}</button>`).join("")}</div>
-      <div class="btn-row" style="margin-bottom:8px">${Object.entries(WEATHER).map(([k,v])=>`<button class="bt ${ST.weather===k?"pri":""}" data-w="${k}">${v.vi}</button>`).join("")}
-        <button class="bt ${ST.life?"grn":""}" id="bLife">${ST.life?"✓ 🕊 Sinh động (Xe·Người·Chim)":"Bật sinh động"}</button>
+      <div class="btn-row" style="margin-bottom:6px">${Object.entries(WEATHER).map(([k,v])=>`<button class="bt ${ST.weather===k?"pri":""}" data-w="${k}">${v.vi}</button>`).join("")}
+        <button class="bt ${ST.life?"grn":""}" id="bLife">${ST.life?"✓ 🕊 Sinh động (Xe·Xuồng·Người)":"Bật sinh động"}</button>
       </div>
+      <div class="btn-row" style="margin-bottom:6px">${fPresets.map(v=>`<button class="bt ${Math.abs(ST.flood-v)<0.05?"gold":""}" data-fl="${v}">${v===0?"☀️ Khô 0m":"🌊 "+v.toFixed(1)+"m"}</button>`).join("")}</div>
+      <div class="ctrl-row"><label>Mực nước ngập</label><input id="rFl" type="range" min="0" max="20" step="1" value="${Math.round(ST.flood*10)}"><span class="val">${ST.flood.toFixed(1)} m</span></div>
       <div class="ctrl-row"><label>Hướng nắng</label><input id="rAz" type="range" min="0" max="360" value="${ST.sunAz}"><span class="val">${ST.sunAz}°</span></div>
       <div class="ctrl-row"><label>Độ cao nắng</label><input id="rEl" type="range" min="10" max="82" value="${ST.sunEl}"><span class="val">${ST.sunEl}°</span></div>`;
     d.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p,p=PRESETS[k];ST.preset=k;ST.sunAz=p.az;ST.sunEl=p.el;ST.exp=p.exp;renderDrawer();});
-    d.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ST.weather=b.dataset.w;renderDrawer();toast("Thời tiết: "+WEATHER[ST.weather].vi);});
+    d.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ST.weather=b.dataset.w;syncFloodUI();renderDrawer();toast("Thời tiết: "+WEATHER[ST.weather].vi);});
+    d.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{ST.flood=Number(b.dataset.fl);if(ST.flood>=0.5&&ST.weather==="sunny")ST.weather="rain";syncFloodUI();renderDrawer();toast(ST.flood>0?`Mực nước ngập: ${ST.flood.toFixed(1)} m`:"Đã rút hết nước (Khô ráo 0.0m)");});
     d.querySelector("#bLife").onclick=()=>{ST.life=!ST.life;renderDrawer();};
+    d.querySelector("#rFl").oninput=e=>{ST.flood=Number(e.target.value)/10;e.target.nextElementSibling.textContent=ST.flood.toFixed(1)+" m";syncFloodUI();};
     d.querySelector("#rAz").oninput=e=>{ST.sunAz=Number(e.target.value);e.target.nextElementSibling.textContent=ST.sunAz+"°";};
     d.querySelector("#rEl").oninput=e=>{ST.sunEl=Number(e.target.value);e.target.nextElementSibling.textContent=ST.sunEl+"°";};
   } else if(ST.activeDrawer==="view"){
     d.innerHTML=`<div class="btn-row">
       <button class="bt grn" data-v="flycam">Góc Flycam Cổng chính</button>
-      <button class="bt" data-v="gate">Cận cảnh Cổng chính Khu B</button>
+      <button class="bt gold" data-v="floodGate">🌊 Cận cảnh ngập Cổng B</button>
+      <button class="bt" data-v="gate">Cổng chính Khu B</button>
       <button class="bt" data-v="center">Lô trung tâm 130×76m</button>
       <button class="bt pri" data-v="lake">🌊 Hồ Bán Nguyệt & Cụm BE</button>
       <button class="bt" data-v="top">Mặt bằng toàn khu B</button>
@@ -1826,6 +2012,7 @@ function renderDrawer(){
     </div>`;
     const ps={
       flycam:{yaw:-1.5708,pitch:0.42,dist:275,tx:0,ty:55,tz:12},
+      floodGate:{yaw:-1.36,pitch:0.17,dist:68,tx:-18,ty:-102,tz:3.2},
       gate:{yaw:-1.5708,pitch:0.15,dist:54,tx:0,ty:-116,tz:4.2},
       center:{yaw:-1.5708,pitch:0.55,dist:150,tx:0,ty:-2,tz:2},
       lake:{yaw:-1.5708,pitch:0.32,dist:132,tx:0,ty:334,tz:10},
@@ -1843,6 +2030,13 @@ function renderDrawer(){
   }
 }
 
+document.getElementById("btnFlood").onclick=()=>{
+  if(ST.flood>0.02){ ST.flood=0.0; ST.weather="sunny"; toast("☀️ Đã rút nước: KTX Khu B khô ráo (0.0m)"); }
+  else { ST.flood=1.0; ST.weather="rain"; toast("🌊 Đã bật mô phỏng ngập lụt 1.0m + mưa Sài Gòn!"); }
+  syncFloodUI();
+  if(ST.activeDrawer==="light") renderDrawer();
+};
+
 document.getElementById("btnSnap").onclick=()=>{
   const maxW=Math.min(3840, gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]||3840);
   const asp=innerWidth/Math.max(1,innerHeight);
@@ -1852,14 +2046,14 @@ document.getElementById("btnSnap").onclick=()=>{
   const out=document.createElement("canvas"); out.width=w; out.height=h;
   const ctx=out.getContext("2d"); ctx.drawImage(glCanvas,0,0); ctx.drawImage(hudCanvas,0,0);
   const a=document.createElement("a"); a.href=out.toDataURL("image/png");
-  a.download=`KTX_KhuB_CongChinh_4K_${ST.mode}.png`; a.click();
+  a.download=`KTX_KhuB_CongChinh_4K_${ST.mode}${ST.flood>0?"_Ngap"+ST.flood.toFixed(1)+"m":""}.png`; a.click();
   resize();
   toast(`Đã xuất ảnh Render Ultra-HD 4K (${w}×${h}) sắc nét!`);
 };
 document.getElementById("btnInfo").onclick=openInfo;
 document.getElementById("btnShowAll").onclick=()=>{CATS.forEach(c=>CAT_VIS[c.id]=true);buildScene();renderTree();};
 
-buildScene(); renderTree(); renderDock(); renderDrawer();
+buildScene(); renderTree(); renderDock(); renderDrawer(); syncFloodUI();
 requestAnimationFrame(draw);
 })();
 </script>
