@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Ký Túc Xá Khu B — Cổng Chính ĐHQG-HCM · Mô hình 3D thực tế</title>
+<style>
+:root{
+  --bg:#090d16;--gl:rgba(12,18,32,.84);--gl2:rgba(10,15,28,.96);
+  --ln:rgba(255,255,255,.16);--tx:#f1f5f9;--mu:#94a3b8;
+  --ac:#38bdf8;--a2:#34d399;--wn:#fbbf24;--er:#f87171;
+  --r:12px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:var(--font);font-size:13px;touch-action:none}
+#gl,#hud{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{pointer-events:none}
+.glass{background:var(--gl);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--ln);border-radius:var(--r);box-shadow:0 12px 36px rgba(0,0,0,.42)}
+#topbar{position:fixed;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;z-index:20}
+#topbar>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.brand .badge{padding:4px 8px;border-radius:6px;background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+.brand h1{font-size:13.5px;font-weight:700;line-height:1.2}
+.brand small{display:block;font-size:11px;color:var(--mu)}
+.mode-switch{display:flex;gap:4px;padding:4px;border-radius:999px}
+.mbtn{padding:6px 12px;border-radius:999px;border:none;background:transparent;color:var(--mu);font-size:12px;font-weight:700;cursor:pointer;transition:.16s;white-space:nowrap}
+.mbtn:hover{color:#fff}
+.mbtn.on{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;box-shadow:0 2px 10px rgba(14,165,233,.4)}
+.mbtn.on.grn{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 2px 10px rgba(16,185,129,.4)}
+.top-right{display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;cursor:pointer;font-size:12px;font-weight:600;color:var(--tx);border:1px solid var(--ln);background:var(--gl);border-radius:999px;transition:.15s;white-space:nowrap}
+.pill:hover{border-color:var(--ac);color:#fff}
+.pill.gold{background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(220,38,38,.22));border-color:rgba(251,191,36,.5);color:#fef3c7}
+
+/* Left Layer Tree */
+#tree{position:fixed;top:68px;left:12px;bottom:78px;width:280px;display:flex;flex-direction:column;z-index:15;transition:.2s}
+#tree.off{transform:translateX(-300px);opacity:0;pointer-events:none}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--ln);font-weight:700;font-size:11.5px;text-transform:uppercase;color:var(--mu)}
+.panel-bd{flex:1;overflow-y:auto;padding:8px}
+.cat-row{display:flex;align-items:center;gap:8px;padding:7px 9px;cursor:pointer;font-size:12px;border-radius:8px;margin-bottom:4px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02)}
+.cat-row:hover{background:rgba(255,255,255,.06)}
+.swatch{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.cat-name{flex:1;font-weight:600;line-height:1.25}
+.eye{background:none;border:none;color:var(--mu);cursor:pointer;font-size:13px;padding:2px 4px}
+.eye.dim{opacity:.35}
+
+/* Drawer & Dock */
+#drawer{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);padding:12px 16px;z-index:18;display:none;min-width:340px;max-width:94vw}
+#drawer.on{display:block}
+.ctrl-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12px}
+.ctrl-row label{min-width:108px;color:var(--mu)}
+.ctrl-row input[type=range]{flex:1;accent-color:var(--a2);min-width:140px}
+.ctrl-row .val{min-width:58px;text-align:right;font-variant-numeric:tabular-nums;color:var(--a2);font-weight:700}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.bt{background:rgba(255,255,255,.07);border:1px solid var(--ln);color:var(--tx);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:.15s}
+.bt:hover{border-color:var(--ac);color:#fff;background:rgba(56,189,248,.18)}
+.bt.pri{background:rgba(56,189,248,.24);border-color:var(--ac);color:#e0f2fe}
+.bt.grn{background:rgba(52,211,153,.22);border-color:var(--a2);color:#d1fae5}
+.bt.gold{background:rgba(245,158,11,.24);border-color:var(--wn);color:#fef3c7}
+
+#dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px 8px;z-index:20;max-width:96vw;overflow-x:auto}
+.dk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 9px;border-radius:9px;cursor:pointer;color:var(--mu);font-size:11px;font-weight:600;border:1px solid transparent;background:transparent;white-space:nowrap;transition:.15s}
+.dk:hover{color:#fff;background:rgba(255,255,255,.08)}
+.dk.on{color:var(--a2);background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.4)}
+.dk svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sep{width:1px;height:28px;background:var(--ln);margin:0 3px;flex-shrink:0}
+
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(4,7,15,.82);backdrop-filter:blur(6px);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--gl2);border:1px solid var(--ln);border-radius:16px;width:min(1080px,96vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.65)}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--ln);gap:10px}
+.modal-hd h2{font-size:15px;font-weight:700}
+.modal-bd{flex:1;overflow-y:auto;padding:16px 18px}
+.xbtn{background:none;border:1px solid var(--ln);color:var(--mu);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px}
+.xbtn:hover{color:#fff;border-color:var(--er)}
+table.boq{width:100%;border-collapse:collapse;font-size:12px}
+table.boq th,table.boq td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}
+table.boq th{color:var(--mu);font-weight:700;background:rgba(255,255,255,.03)}
+table.boq td.num,table.boq th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+#toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(12,18,32,.95);border:1px solid var(--a2);color:#fff;font-size:12px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:.2s}
+#toast.on{opacity:1}
+@media(max-width:960px){.brand small{display:none}}
+@media(max-width:720px){#topbar{flex-wrap:wrap;gap:6px}.mbtn{padding:5px 9px;font-size:11px}#tree{width:240px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+
+<div id="topbar">
+  <div class="brand glass">
+    <span class="badge">KTX KHU B</span>
+    <div>
+      <h1>Ký Túc Xá Khu B — Cổng Chính ĐHQG-HCM</h1>
+      <small>Tái dựng 3D thực tế từ Flycam 360° · Cổng Cánh V · 22 Tòa BA–BE · Công Viên Cột Cờ</small>
+    </div>
+  </div>
+  <div class="mode-switch glass" title="Chuyển đổi lô đất trung tâm 130×76m">
+    <button class="mbtn on" id="btnExisting">📍 Hiện trạng thực tế</button>
+    <button class="mbtn" id="btnProposed">🏟 Quy hoạch mới 130×76m</button>
+  </div>
+  <div class="top-right">
+    <button class="pill gold" id="btnSnap">📷 Render PNG</button>
+    <button class="pill" id="btnInfo">🏢 Danh mục cụm nhà</button>
+  </div>
+</div>
+
+<aside id="tree" class="glass off">
+  <div class="panel-hd"><span>Phân khu KTX Khu B</span><button class="eye" id="btnShowAll" title="Hiện tất cả">↺</button></div>
+  <div class="panel-bd" id="treeBody"></div>
+</aside>
+
+<div id="drawer" class="glass"></div>
+<nav id="dock" class="glass"></nav>
+<div id="toast"></div>
+
+<script>
+(()=>{
+"use strict";
+
+/* ==================== 1. CAMPUS CATEGORIES & REAL-WORLD CONFIG ==================== */
+const CATS = [
+  { id:"roads",  vi:"1. Đại lộ ngoài, Trục đôi & Xe lưu thông",  col:[0.26,0.28,0.32], vis:true },
+  { id:"gate",   vi:"2. Cổng chính Khu B (Cánh V + 2 Bảo vệ)",   col:[0.08,0.44,0.88], vis:true },
+  { id:"plaza",  vi:"3. Quảng trường cổng, Đảo cỏ & 5 Cột cờ",   col:[0.86,0.20,0.18], vis:true },
+  { id:"center", vi:"4. Lô trung tâm 130×76m (Thực tế / Mới)",   col:[0.22,0.64,0.24], vis:true },
+  { id:"park",   vi:"5. Công viên Cột cờ trung tâm & Vòng xoay", col:[0.18,0.52,0.20], vis:true },
+  { id:"ba",     vi:"6. Cụm nhà BA (BA1–BA5 · Trái trước)",      col:[0.88,0.84,0.24], vis:true },
+  { id:"bb",     vi:"7. Cụm nhà BB (B01–B05 · Phải trước)",      col:[0.88,0.82,0.70], vis:true },
+  { id:"bc",     vi:"8. Cụm nhà BC (C01–C05 · Trái sau)",        col:[0.72,0.80,0.72], vis:true },
+  { id:"bd",     vi:"9. Cụm nhà BD (D02–D06 · Phải sau xanh)",   col:[0.12,0.72,0.88], vis:true },
+  { id:"be",     vi:"10. Cụm nhà BE (E01–E04 · 16T Đa sắc)",     col:[0.92,0.28,0.34], vis:true },
+  { id:"trees",  vi:"11. Hệ cây xanh bóng mát & Cảnh quan",      col:[0.16,0.48,0.18], vis:true }
+];
+const CAT_VIS = Object.fromEntries(CATS.map(c=>[c.id, true]));
+
+/* ==================== 2. WEBGL 2 ENGINE + 2K SOFT SHADOWS + SIGNAGE ATLAS ==================== */
+const glCanvas=document.getElementById("gl"), hudCanvas=document.getElementById("hud");
+const hud=hudCanvas.getContext("2d");
+const gl=glCanvas.getContext("webgl2",{antialias:true,alpha:false,preserveDrawingBuffer:true});
+if(!gl){document.body.innerHTML="<div style='padding:24px;color:#fff'>Cần trình duyệt hỗ trợ WebGL 2.</div>";return;}
+
+function compile(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;}
+function linkProg(vs,fs){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+
+// 1024x1024 Procedural Signage Atlas:
+// Q0 (0..0.5, 0..0.5): Cổng chính Khu B Granite Monument Sign
+// Q1 (0.5..1, 0..0.5): Stage LED Screen ĐHQG-HCM (Proposed mode)
+// Q2 (0..0.5, 0.5..1): KTX&ĐTĐH Official V-Wave Logo Monument (Proposed mode)
+// Q3 (0.5..1, 0.5..1): EV Charging Signboard + WC Sign (Proposed mode)
+function createAtlas(){
+  const c=document.createElement("canvas"); c.width=1024; c.height=1024;
+  const ctx=c.getContext("2d");
+
+  const drawVLogo=(cx,cy,s,cL,cR)=>{
+    ctx.save(); ctx.translate(cx,cy);
+    for(let i=0;i<5;i++){
+      ctx.fillStyle=cL;
+      const x0=-0.50*s+i*0.13*s, x1=-0.12*s+i*0.095*s, y1=0.42*s-i*0.135*s;
+      ctx.beginPath(); ctx.moveTo(x0,-0.42*s); ctx.lineTo(x0+0.08*s,-0.42*s); ctx.lineTo(x1+0.075*s,y1); ctx.lineTo(x1,y1); ctx.closePath(); ctx.fill();
+    }
+    for(let i=0;i<5;i++){
+      ctx.fillStyle=cR;
+      const yy=0.28*s-i*0.155*s, xl=-0.09*s+i*0.085*s;
+      ctx.fillRect(xl, yy, 0.50*s-xl, 0.095*s);
+    }
+    ctx.restore();
+  };
+
+  // Q0: Cổng Chính Khu B Granite Monument Wall
+  {
+    const g=ctx.createLinearGradient(0,0,0,512);
+    g.addColorStop(0,"#8d6e58"); g.addColorStop(0.5,"#755846"); g.addColorStop(1,"#5a4234");
+    ctx.fillStyle=g; ctx.fillRect(0,0,512,512);
+    ctx.strokeStyle="#e5c06e"; ctx.lineWidth=10; ctx.strokeRect(18,24,476,464);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle="#fde047"; ctx.font="800 26px -apple-system,Segoe UI,Arial,sans-serif";
+    ctx.fillText("ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH", 256, 98);
+    ctx.fillStyle="#dbeafe"; ctx.font="800 22px -apple-system,Segoe UI,Arial,sans-serif";
+    ctx.fillText("TRUNG TÂM QUẢN LÝ KÝ TÚC XÁ VÀ KHU ĐÔ THỊ", 256, 165);
+    ctx.fillStyle="#facc15"; ctx.font="900 58px -apple-system,Segoe UI,Arial,sans-serif";
+    ctx.shadowColor="rgba(0,0,0,0.55)"; ctx.shadowBlur=8;
+    ctx.fillText("KÝ TÚC XÁ KHU B", 256, 285);
+    ctx.shadowBlur=0;
+    ctx.fillStyle="#fef08a"; ctx.font="700 18px -apple-system,Segoe UI,Arial,sans-serif";
+    ctx.fillText("KP Tân Hòa, P. Đông Hòa, TP. HCM  |  ĐT: 1900055559", 256, 405);
+  }
+
+  // Q1: Stage LED Screen (ĐHQG-HCM)
+  {
+    const g=ctx.createRadialGradient(768,185,24,768,256,330);
+    g.addColorStop(0,"#38bdf8"); g.addColorStop(0.4,"#1d4ed8"); g.addColorStop(1,"#0f172a");
+    ctx.fillStyle=g; ctx.fillRect(512,0,512,512);
+    drawVLogo(768,195,215,"#93e0ff","#ffffff");
+    ctx.fillStyle="#ffffff"; ctx.font="900 56px -apple-system,Segoe UI,Arial,sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText("ĐHQG-HCM", 768, 378);
+    const rb=ctx.createLinearGradient(530,448,994,448);
+    rb.addColorStop(0,"#ec4899"); rb.addColorStop(0.5,"#38bdf8"); rb.addColorStop(1,"#a855f7");
+    ctx.fillStyle=rb; ctx.fillRect(530,444,464,14);
+  }
+
+  // Q2: Official KTX&ĐTĐH Logo Monument
+  {
+    ctx.fillStyle="#f4f6f9"; ctx.fillRect(0,512,512,512);
+    ctx.strokeStyle="#2f8bc5"; ctx.lineWidth=14; ctx.strokeRect(18,530,476,476);
+    drawVLogo(256,740,280,"#2f8bc5","#232d63");
+    ctx.fillStyle="#dc2626"; ctx.font="900 54px -apple-system,Segoe UI,Arial,sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText("KTX&ĐTĐH", 322, 922);
+  }
+
+  // Q3: EV Charging Sign (top half) + WC Sign (bottom half)
+  {
+    ctx.fillStyle="#1657c9"; ctx.fillRect(512,512,512,256);
+    ctx.strokeStyle="#ffffff"; ctx.lineWidth=10; ctx.strokeRect(528,528,480,224);
+    ctx.fillStyle="#ffffff"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font="900 44px -apple-system,Segoe UI,Arial,sans-serif"; ctx.fillText("TRẠM SẠC", 768, 608);
+    ctx.font="800 38px -apple-system,Segoe UI,Arial,sans-serif"; ctx.fillText("XE MÁY ĐIỆN", 768, 678);
+
+    ctx.fillStyle="#232b36"; ctx.fillRect(512,768,512,256);
+    ctx.strokeStyle="#94a3b8"; ctx.lineWidth=8; ctx.strokeRect(528,784,480,224);
+    ctx.fillStyle="#f8fafc"; ctx.font="900 108px -apple-system,Segoe UI,Arial,sans-serif";
+    ctx.fillText("WC", 768, 898);
+  }
+
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return tex;
+}
+const atlasTex = createAtlas();
+
+const skyProg = linkProg(
+`#version 300 es
+precision highp float;
+const vec2 P[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));
+out vec2 vUV;
+void main(){vUV=P[gl_VertexID]*0.5+0.5;gl_Position=vec4(P[gl_VertexID],0.9999,1.0);}`,
+`#version 300 es
+precision highp float;
+in vec2 vUV; uniform mat4 uInvVP; uniform vec3 uCamPos; uniform vec3 uSunDir;
+uniform vec3 uSkyTop; uniform vec3 uSkyHor; uniform vec3 uSunCol; uniform float uExp;
+out vec4 oCol;
+vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
+void main(){
+  vec4 wp=uInvVP*vec4(vUV*2.0-1.0,1.0,1.0);
+  vec3 dir=normalize(wp.xyz/wp.w-uCamPos);
+  float h=clamp(dir.z,0.0,1.0);
+  vec3 col=mix(uSkyHor,uSkyTop,pow(h,0.52));
+  float sd=max(dot(dir,normalize(uSunDir)),0.0);
+  col+=uSunCol*pow(sd,16.0)*0.26 + uSunCol*pow(sd,280.0)*2.2;
+  oCol=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
+}`);
+const SU={invVP:gl.getUniformLocation(skyProg,"uInvVP"),camPos:gl.getUniformLocation(skyProg,"uCamPos"),sunDir:gl.getUniformLocation(skyProg,"uSunDir"),skyTop:gl.getUniformLocation(skyProg,"uSkyTop"),skyHor:gl.getUniformLocation(skyProg,"uSkyHor"),sunCol:gl.getUniformLocation(skyProg,"uSunCol"),exp:gl.getUniformLocation(skyProg,"uExp")};
+
+const shProg = linkProg(
+`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uLightVP; out vec3 vW;
+void main(){vW=aPos;gl_Position=uLightVP*vec4(aPos,1.0);}`,
+`#version 300 es
+precision highp float;
+in vec3 vW; uniform vec3 uCutMax;
+void main(){if(vW.x>uCutMax.x||vW.y>uCutMax.y||vW.z>uCutMax.z) discard;}`);
+const SHU={lightVP:gl.getUniformLocation(shProg,"uLightVP"),cutMax:gl.getUniformLocation(shProg,"uCutMax")};
+
+const SH_SIZE=2048;
+const shTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,shTex);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SH_SIZE,SH_SIZE,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+const shFBO=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,shFBO);
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shTex,0);
+gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+/* Material IDs:
+   0  = Generic Concrete / Plaster / Masonry
+   1  = Artificial Turf (mowing stripes)
+   2  = Red Tartan Track (EPDM)
+   3  = Terrazzo / Brick Sidewalk
+   4  = Asphalt Road
+   5  = White See-through Net
+   6  = Painted Steel / Metal / Vehicles / Blue Gate Canopy
+   7  = Lush Foliage / Grass / Shrubs
+   8  = Crisp Markings & Emissive Lamps
+   9  = Emissive Signage Atlas (LED / EV Signs)
+  10  = Diffuse/Lit Signage Atlas (Gate Granite Wall / Monuments / WC)
+  11  = Blue Acrylic Sports Court
+  12  = Existing Grass-and-Sand Field (mottled natural grass + pale sandy soil patches matching flycam!)
+  13  = Dormitory 2-Story Dark Podium (commercial ground floor glass/grilles)
+  14  = Dormitory High-Rise Facade (12–16F rhythmic balcony/window grid + warm night window lights!)
+*/
+const mainProg = linkProg(
+`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNorm;
+layout(location=2) in vec3 aCol; layout(location=3) in float aMat;
+layout(location=4) in vec2 aUV;
+uniform mat4 uVP; uniform mat4 uLightVP;
+out vec3 vW; out vec3 vN; out vec3 vCol; out float vMat; out vec2 vUV; out vec4 vLP;
+void main(){vW=aPos;vN=aNorm;vCol=aCol;vMat=aMat;vUV=aUV;vLP=uLightVP*vec4(aPos,1.0);gl_Position=uVP*vec4(aPos,1.0);}`,
+`#version 300 es
+precision highp float;
+in vec3 vW; in vec3 vN; in vec3 vCol; in float vMat; in vec2 vUV; in vec4 vLP;
+uniform sampler2D uShadowMap; uniform sampler2D uAtlas;
+uniform vec3 uCutMax; uniform vec3 uCamPos;
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyTop; uniform vec3 uSkyHor;
+uniform float uNight; uniform float uExp;
+out vec4 oCol;
+
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float calcSh(vec4 lp,vec3 N,vec3 L){
+  vec3 pr=lp.xyz/lp.w*0.5+0.5;
+  if(pr.x<0.0||pr.x>1.0||pr.y<0.0||pr.y>1.0||pr.z>1.0) return 1.0;
+  float bias=max(0.0022*(1.0-dot(N,L)),0.0007), t=1.0/2048.0, s=0.0;
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float d=texture(uShadowMap,pr.xy+vec2(x,y)*t*1.35).r;s+=(pr.z-bias>d)?0.0:1.0;}
+  return s/9.0;
+}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
+
+void main(){
+  if(vW.x>uCutMax.x||vW.y>uCutMax.y||vW.z>uCutMax.z) discard;
+  float mid=floor(vMat+0.5);
+  vec3 N=normalize(vN), L=normalize(uSunDir), V=normalize(uCamPos-vW);
+  vec3 alb=vCol;
+  float rough=0.72, metal=0.0, emis=0.0;
+
+  if(mid==5.0){
+    vec2 g=abs(fract(vec2(vW.x+vW.y,vW.z)*8.5)-0.5);
+    if(max(smoothstep(0.39,0.46,g.x),smoothstep(0.39,0.46,g.y))<0.25) discard;
+  } else if(mid==1.0){
+    float stripe=step(0.5,fract(vW.x/5.0));
+    alb*=mix(0.91,1.06,stripe)*(0.94+0.12*noise(vW.xy*20.0)); rough=0.85;
+  } else if(mid==2.0){
+    alb*=(0.93+0.14*noise(vW.xy*26.0)); rough=0.60;
+  } else if(mid==3.0){
+    vec2 tl=fract(vW.xy/0.85);
+    float gr=smoothstep(0.025,0.06,min(min(tl.x,1.0-tl.x),min(tl.y,1.0-tl.y)));
+    alb=mix(alb*0.80, alb*(0.95+0.08*hash(floor(vW.xy*12.0))), gr); rough=0.52;
+  } else if(mid==4.0){
+    alb*=(0.88+0.16*noise(vW.xy*6.0)); rough=0.84;
+  } else if(mid==6.0){
+    metal=0.62; rough=0.28;
+  } else if(mid==7.0){
+    alb*=(0.80+0.34*noise(vW.xy*1.8+vW.z*1.5)); rough=0.86;
+  } else if(mid==8.0){
+    rough=0.32;
+    if(vW.z>3.0) emis=mix(0.55,3.6,uNight);
+  } else if(mid==9.0){
+    alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.85,2.2,uNight); rough=0.25;
+  } else if(mid==10.0){
+    alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.15,1.15,uNight); rough=0.40;
+  } else if(mid==11.0){
+    alb*=(0.95+0.08*noise(vW.xy*22.0)); rough=0.52;
+  } else if(mid==12.0){
+    // Real-world KTX Khu B existing grass-and-sand soccer field matching flycam!
+    float n1=noise(vW.xy*0.045), n2=noise(vW.xy*0.14+3.7), n3=noise(vW.xy*0.6);
+    float sandPatch=smoothstep(0.36,0.72, n1*0.65+n2*0.35 + smoothstep(20.0,-55.0,vW.y)*0.22);
+    vec3 grassC=vec3(0.24,0.44,0.14)*(0.85+0.25*n3);
+    vec3 sandC=vec3(0.74,0.67,0.52)*(0.90+0.16*n3);
+    alb=mix(grassC, sandC, sandPatch); rough=0.90;
+  } else if(mid==13.0){
+    // 2-story dark slate-teal dormitory podium with commercial bays
+    if(abs(N.z)<0.4){
+      float u=(abs(N.x)>0.5)?vW.y:vW.x;
+      float bx=fract(u/3.8), bz=fract(vW.z/3.4);
+      float win=step(0.14,bx)*step(bx,0.86)*step(0.18,bz)*step(bz,0.82);
+      vec3 glass=mix(vec3(0.10,0.16,0.22), vec3(1.0,0.88,0.62), uNight*0.75);
+      alb=mix(alb, glass, win*0.78);
+      emis=win*uNight*0.95;
+      rough=mix(0.55,0.18,win);
+    }
+  } else if(mid==14.0){
+    // Authentic 12-16 story KTX dormitory rhythmic balcony/window facade!
+    if(abs(N.z)<0.4){
+      float u=(abs(N.x)>0.5)?vW.y:vW.x;
+      float colI=floor(u/3.4), flI=floor((vW.z-6.5)/3.15);
+      float fx=fract(u/3.4), fz=fract((vW.z-6.5)/3.15);
+      // Recessed balcony/window opening + thin horizontal floor slab shadow
+      float win=step(0.18,fx)*step(fx,0.82)*step(0.28,fz)*step(fz,0.82);
+      float slab=step(fz,0.10);
+      float lit=step(0.42, hash(vec2(colI*13.7+floor(vW.x*0.1), flI*29.3+floor(vW.y*0.1))));
+      vec3 winDay=vec3(0.16,0.22,0.28);
+      vec3 winNight=mix(vec3(0.08,0.12,0.18), vec3(1.0,0.86,0.56), lit);
+      alb=mix(alb, alb*0.78, slab*0.45);
+      alb=mix(alb, mix(winDay, winNight, uNight), win*0.85);
+      emis=win*lit*uNight*1.45;
+      rough=mix(0.68,0.20,win);
+    }
+  }
+
+  float ndl=max(dot(N,L),0.0);
+  float sh=(ndl>0.0)?calcSh(vLP,N,L):0.0;
+  float hemi=0.5+0.5*N.z;
+  vec3 amb=mix(uSkyHor*0.44, uSkyTop*0.70, hemi);
+  vec3 sunL=uSunCol*mix(2.15, 0.26, uNight);
+  vec3 col=alb*(amb + sunL*ndl*sh/3.14159);
+  vec3 H=normalize(L+V);
+  float spec=pow(max(dot(N,H),0.0), mix(18.0,72.0,1.0-rough))*(0.06+metal*0.45)*sh;
+  col+=uSunCol*spec;
+
+  if(uNight>0.5){
+    // Warm avenue streetlamp & gate plaza pools
+    float dGate=length((vW.xy-vec2(0.0,-112.0))*vec2(0.018,0.025));
+    float dMid=length((vW.xy-vec2(0.0,0.0))*vec2(0.014,0.011));
+    col += alb*vec3(1.0,0.92,0.74)*smoothstep(1.3,0.1,dGate)*0.65;
+    col += alb*vec3(0.95,0.92,0.82)*smoothstep(1.25,0.1,dMid)*0.55;
+  }
+  col += alb*emis;
+  float dist=length(uCamPos-vW);
+  col=mix(col, uSkyHor*0.86, clamp((dist-340.0)/480.0,0.0,0.52));
+  oCol=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
+}`);
+const MU={
+  vp:gl.getUniformLocation(mainProg,"uVP"),lightVP:gl.getUniformLocation(mainProg,"uLightVP"),
+  shadowMap:gl.getUniformLocation(mainProg,"uShadowMap"),atlas:gl.getUniformLocation(mainProg,"uAtlas"),
+  cutMax:gl.getUniformLocation(mainProg,"uCutMax"),camPos:gl.getUniformLocation(mainProg,"uCamPos"),
+  sunDir:gl.getUniformLocation(mainProg,"uSunDir"),sunCol:gl.getUniformLocation(mainProg,"uSunCol"),
+  skyTop:gl.getUniformLocation(mainProg,"uSkyTop"),skyHor:gl.getUniformLocation(mainProg,"uSkyHor"),
+  night:gl.getUniformLocation(mainProg,"uNight"),exp:gl.getUniformLocation(mainProg,"uExp")
+};
+
+const vao=gl.createVertexArray(), vbo=gl.createBuffer(), skyVao=gl.createVertexArray();
+let triCount=0;
+
+/* ==================== 3. KTX KHU B — CỔNG CHÍNH REAL-WORLD 3D BUILDER ==================== */
+function roundedRectLoop(cx, cy, hx, hy, r, segs=7){
+  const pts=[];
+  const corners=[
+    [cx+hx-r, cy+hy-r, 0, Math.PI/2],
+    [cx-hx+r, cy+hy-r, Math.PI/2, Math.PI],
+    [cx-hx+r, cy-hy+r, Math.PI, Math.PI*1.5],
+    [cx+hx-r, cy-hy+r, Math.PI*1.5, Math.PI*2]
+  ];
+  for(const [kx,ky,a0,a1] of corners){
+    for(let i=0;i<=segs;i++){
+      const a=a0+(a1-a0)*(i/segs);
+      pts.push([kx+r*Math.cos(a), ky+r*Math.sin(a)]);
+    }
+  }
+  return pts;
+}
+
+function uTrackPath(off, segs=10){
+  const r=4.5+off, cxW=-24.5, cxE=24.5, cyS=-51.5, yTop=37.5, pts=[];
+  pts.push([cxW-r, yTop],[cxW-r, cyS]);
+  for(let i=1;i<=segs;i++){const a=Math.PI+(Math.PI/2)*(i/segs); pts.push([cxW+r*Math.cos(a), cyS+r*Math.sin(a)]);}
+  for(let i=0;i<=segs;i++){const a=Math.PI*1.5+(Math.PI/2)*(i/segs); pts.push([cxE+r*Math.cos(a), cyS+r*Math.sin(a)]);}
+  pts.push([cxE+r, yTop]);
+  return pts;
+}
+
+function buildScene(){
+  const tris=[];
+  const norm=(a,b,c)=>{
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2], vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const l=Math.hypot(nx,ny,nz)||1; return [nx/l,ny/l,nz/l];
+  };
+  const pushTriUV=(a,b,c,col,mid,uva,uvb,uvc)=>{
+    const n=norm(a,b,c);
+    tris.push(
+      a[0],a[1],a[2],n[0],n[1],n[2],col[0],col[1],col[2],mid,uva[0],uva[1],
+      b[0],b[1],b[2],n[0],n[1],n[2],col[0],col[1],col[2],mid,uvb[0],uvb[1],
+      c[0],c[1],c[2],n[0],n[1],n[2],col[0],col[1],col[2],mid,uvc[0],uvc[1]
+    );
+  };
+  const pushTri=(a,b,c,col,mid)=>pushTriUV(a,b,c,col,mid,[0,0],[0,0],[0,0]);
+  const pushQuad=(p0,p1,p2,p3,col,mid)=>{pushTri(p0,p1,p2,col,mid);pushTri(p0,p2,p3,col,mid);};
+  const pushSignQuad=(p0,p1,p2,p3,u0,v0,u1,v1,mid)=>{
+    pushTriUV(p0,p1,p2,[1,1,1],mid,[u0,v1],[u1,v1],[u1,v0]);
+    pushTriUV(p0,p2,p3,[1,1,1],mid,[u0,v1],[u1,v0],[u0,v0]);
+  };
+  const pushBox=(cx,cy,z0,dx,dy,dz,col,mid)=>{
+    const x0=cx-dx/2,x1=cx+dx/2,y0=cy-dy/2,y1=cy+dy/2,z1=z0+dz;
+    const b0=[x0,y0,z0],b1=[x1,y0,z0],b2=[x1,y1,z0],b3=[x0,y1,z0];
+    const t0=[x0,y0,z1],t1=[x1,y0,z1],t2=[x1,y1,z1],t3=[x0,y1,z1];
+    pushQuad(t0,t1,t2,t3,col,mid); pushQuad(b0,b3,b2,b1,col,mid);
+    pushQuad(b0,b1,t1,t0,col,mid); pushQuad(b2,b3,t3,t2,col,mid);
+    pushQuad(b3,b0,t0,t3,col,mid); pushQuad(b1,b2,t2,t1,col,mid);
+  };
+  const pushRingStrip=(inPts,outPts,z0,z1,col,mid,closed=true)=>{
+    const n=inPts.length, limit=closed?n:n-1;
+    for(let i=0;i<limit;i++){
+      const j=(i+1)%n;
+      const i0=inPts[i],i1=inPts[j],o0=outPts[i],o1=outPts[j];
+      pushQuad([i0[0],i0[1],z1],[o0[0],o0[1],z1],[o1[0],o1[1],z1],[i1[0],i1[1],z1],col,mid);
+      if(z1-z0>0.015){
+        pushQuad([o0[0],o0[1],z0],[o1[0],o1[1],z0],[o1[0],o1[1],z1],[o0[0],o0[1],z1],col,mid);
+        pushQuad([i1[0],i1[1],z0],[i0[0],i0[1],z0],[i0[0],i0[1],z1],[i1[0],i1[1],z1],col,mid);
+      }
+    }
+  };
+  const pushArcLine=(cx,cy,r,a0,a1,w,z,col,mid,segs=20)=>{
+    for(let i=0;i<segs;i++){
+      const t0=a0+(a1-a0)*(i/segs), t1=a0+(a1-a0)*((i+1)/segs);
+      const r0=r-w/2, r1=r+w/2;
+      pushQuad([cx+r0*Math.cos(t0),cy+r0*Math.sin(t0),z],[cx+r1*Math.cos(t0),cy+r1*Math.sin(t0),z],
+               [cx+r1*Math.cos(t1),cy+r1*Math.sin(t1),z],[cx+r0*Math.cos(t1),cy+r0*Math.sin(t1),z],col,mid);
+    }
+  };
+  const pushTaper=(x0,y0,z0,r0,x1,y1,z1,r1,col,mid,segs=7)=>{
+    const dx=x1-x0,dy=y1-y0,dz=z1-z0,len=Math.hypot(dx,dy,dz)||1;
+    let ux=-dy,uy=dx,uz=0; if(Math.hypot(ux,uy)<0.001){ux=1;uy=0;}
+    const ul=Math.hypot(ux,uy); ux/=ul; uy/=ul;
+    let vx=(dy*uz-dz*uy)/len, vy=(dz*ux-dx*uz)/len, vz=(dx*uy-dy*ux)/len;
+    for(let i=0;i<segs;i++){
+      const a0=i/segs*Math.PI*2,a1=(i+1)/segs*Math.PI*2;
+      const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+      pushQuad([x0+r0*(c0*ux+s0*vx),y0+r0*(c0*uy+s0*vy),z0+r0*(c0*uz+s0*vz)],
+               [x0+r0*(c1*ux+s1*vx),y0+r0*(c1*uy+s1*vy),z0+r0*(c1*uz+s1*vz)],
+               [x1+r1*(c1*ux+s1*vx),y1+r1*(c1*uy+s1*vy),z1+r1*(c1*uz+s1*vz)],
+               [x1+r1*(c0*ux+s0*vx),y1+r1*(c0*uy+s0*vy),z1+r1*(c0*uz+s0*vz)],col,mid);
+    }
+  };
+  const pushEllip=(cx,cy,cz,rx,ry,rz,col,mid,rings=4,segs=7)=>{
+    for(let r=0;r<rings;r++){
+      const ph0=Math.PI*(r/rings-0.5),ph1=Math.PI*((r+1)/rings-0.5);
+      for(let s=0;s<segs;s++){
+        const th0=s/segs*Math.PI*2,th1=(s+1)/segs*Math.PI*2;
+        const pt=(ph,th)=>[cx+rx*Math.cos(ph)*Math.cos(th),cy+ry*Math.cos(ph)*Math.sin(th),cz+rz*Math.sin(ph)];
+        pushQuad(pt(ph0,th0),pt(ph0,th1),pt(ph1,th1),pt(ph1,th0),col,mid);
+      }
+    }
+  };
+  const pushCar=(cx,cy,rotY90,col,isVan=false)=>{
+    const w=rotY90?(isVan?2.1:1.85):(isVan?5.2:4.3), l=rotY90?(isVan?5.2:4.3):(isVan?2.1:1.85);
+    pushBox(cx,cy,0.22, w, l, isVan?1.65:0.65, col, 6);
+    if(!isVan) pushBox(cx,cy,0.85, rotY90?1.55:2.2, rotY90?2.2:1.55, 0.56, [0.15,0.20,0.28], 6);
+  };
+
+  // Authentic KTX Khu B High-Rise Dormitory Tower Builder
+  const addDormTower=(cx, cy, w, d, floors, bodyCol, baseCol, roofCol, opts={})=>{
+    const hBase=6.8, hBody=(floors-2)*3.15, hTot=hBase+hBody;
+    // 2-story dark commercial/service podium base
+    pushBox(cx, cy, 0.16, w+0.6, d+0.6, hBase, baseCol, 13);
+    // Main residential tower body with procedural multi-floor window grid
+    pushBox(cx, cy, 0.16+hBase, w, d, hBody, bodyCol, 14);
+    // Parapet crown trim band + flat roof
+    const paraCol = opts.paraCol || baseCol;
+    pushBox(cx, cy, 0.16+hTot, w+0.5, d+0.5, 1.35, paraCol, 0);
+    pushBox(cx, cy, 0.16+hTot+1.25, w-1.2, d-1.2, 0.25, roofCol, 0);
+    // Rooftop utility penthouse + solar water heaters
+    const pentCol = opts.pentCol || [0.84,0.44,0.28];
+    pushBox(cx, cy, 0.16+hTot+1.4, w*0.36, d*0.34, 2.4, pentCol, 0);
+    pushBox(cx+w*0.24, cy-d*0.22, 0.16+hTot+1.5, 2.4, 2.4, 1.4, [0.86,0.89,0.92], 6);
+    pushBox(cx-w*0.24, cy+d*0.22, 0.16+hTot+1.5, 2.6, 1.8, 1.1, [0.22,0.34,0.52], 6);
+    // Optional projecting yellow stairwell/elevator core (BA3-5, B03, B05) or vertical accent strip (B04, D02)
+    if(opts.yellowCore){
+      const side = opts.yellowCore; // 'E' (+X) or 'W' (-X) or 'S' (-Y)
+      const yCol = [0.94, 0.86, 0.14], tCol = [0.88, 0.48, 0.22];
+      if(side==='E'||side==='W'){
+        const sx = cx + (side==='E' ? w/2+0.6 : -w/2-0.6);
+        pushBox(sx, cy, 0.16+hBase, 2.4, d*0.26, hBody+1.2, yCol, 14);
+        pushBox(sx, cy, 0.16+hTot+1.2, 2.8, d*0.28, 0.8, tCol, 0);
+      } else {
+        const sy = cy - d/2 - 0.5;
+        pushBox(cx, sy, 0.16+hBase, w*0.24, 1.8, hBody+0.8, yCol, 14);
+      }
+    }
+  };
+
+  // ==================== 1. CAMPUS GROUND, EXTERIOR 4-LANE BOULEVARD & DUAL-AVENUE SPINE ====================
+  if(CAT_VIS.roads){
+    // Expansive campus terrain
+    pushBox(0, 45, -0.45, 580, 560, 0.28, [0.26,0.44,0.20], 7);
+    // Main asphalt campus road grid slab
+    pushBox(0, 35, -0.17, 360, 430, 0.17, [0.34,0.36,0.39], 4);
+    // Exterior 4-lane boulevard (South of Cổng chính: Y=-156..-132)
+    pushBox(0, -144, -0.14, 460, 24, 0.15, [0.31,0.33,0.36], 4);
+    // Yellow median line on exterior boulevard
+    pushBox(0, -144, 0.015, 440, 0.55, 0.02, [0.94,0.82,0.20], 8);
+    // Zebra crosswalks on exterior boulevard & inner avenues
+    for(let k=-3;k<=3;k++){
+      pushBox(-68+k*1.3, -144, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
+      pushBox( 36+k*1.3, -144, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
+      pushBox(-46+k*1.2, -73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox( 46+k*1.2, -73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox(-46+k*1.2,  73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox( 46+k*1.2,  73,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+    }
+    // Yellow dashed centerlines along Left & Right main avenues + transverse entry street
+    for(let ry=-65;ry<=188;ry+=9.0){
+      pushBox(-46, ry, 0.016, 0.22, 4.2, 0.015, [0.95,0.84,0.22], 8);
+      pushBox( 46, ry, 0.016, 0.22, 4.2, 0.015, [0.95,0.84,0.22], 8);
+    }
+    for(let rx=-34;rx<=34;rx+=8.0){
+      pushBox(rx, -78, 0.016, 4.0, 0.22, 0.015, [0.95,0.84,0.22], 8);
+    }
+    // Exterior brick sidewalks
+    pushBox(0, -129, 0.0, 420, 6.5, 0.16, [0.76,0.74,0.70], 3);
+    // Dormitory cluster courtyard slabs (Left & Right blocks behind the avenues)
+    pushBox(-114, -22, 0.0, 120, 170, 0.16, [0.74,0.76,0.78], 3);
+    pushBox( 114, -22, 0.0, 120, 170, 0.16, [0.74,0.76,0.78], 3);
+    pushBox(-114, 144, 0.0, 120, 124, 0.16, [0.74,0.76,0.78], 3);
+    pushBox( 114, 144, 0.0, 120, 124, 0.16, [0.74,0.76,0.78], 3);
+    pushBox(0, 232, 0.0, 220, 56, 0.16, [0.74,0.76,0.78], 3);
+
+    // Vehicles matching final_step_50.png (Red van on left, black sedan on right, white car on avenue)
+    pushCar(-52, -138, false, [0.88,0.16,0.14], true);  // Red van!
+    pushCar( 42, -148, false, [0.12,0.14,0.18], false); // Black sedan!
+    pushCar(-49,  10,  true,  [0.92,0.94,0.96], false);
+    pushCar( 43,  42,  true,  [0.82,0.84,0.88], false);
+  }
+
+  // ==================== 2. CỔNG CHÍNH KHU B (ICONIC 5-FIN BLUE V-WING PORTAL + 2 CYAN GUARDHOUSES) ====================
+  if(CAT_VIS.gate){
+    const gy = -124.5;
+    const blueWing = [0.06, 0.36, 0.86];
+    const cyanRoof = [0.08, 0.62, 0.96];
+    const creamCol = [0.92, 0.88, 0.72];
+
+    // Iconic 5-fin stepped diagonal V-wing on the LEFT (X=-31..-20) + 5 parallel horizontal cobalt-blue louvers spanning roadway (X=-22..+24)
+    for(let f=0;f<5;f++){
+      const zFin = 5.0 + f*0.48, yFin = gy - 1.4 + f*0.72;
+      // Horizontal spanning louver beam across the main portal
+      pushBox(1.5, yFin, zFin, 46.5, 0.38, 0.32, blueWing, 6);
+      // Left dramatic upward-sweeping V-wing chevron fins
+      pushTaper(-21.5-f*0.35, yFin, zFin+0.15, 0.24, -27.5-f*0.75, yFin, zFin+3.4, 0.20, blueWing, 6, 6);
+      pushTaper(-21.5-f*0.35, yFin, 0.4, 0.24, -21.5-f*0.35, yFin, zFin+0.2, 0.24, blueWing, 6, 6);
+    }
+    // Right pale-cream/yellow portal support pillar + Left structural base pier
+    pushBox( 22.5, gy, 0.16, 3.6, 3.2, 5.2, creamCol, 0);
+    pushBox(-22.2, gy, 0.16, 3.2, 3.2, 5.2, creamCol, 0);
+
+    // Central Brown/Terracotta Granite Monument Sign Wall (Q0: 0..0.5, 0..0.5)
+    pushBox(0, gy+0.3, 0.16, 17.6, 1.4, 3.5, [0.46,0.34,0.27], 0);
+    pushSignQuad(
+      [-8.6, gy-0.44, 0.45], [8.6, gy-0.44, 0.45],
+      [ 8.6, gy-0.44, 3.45], [-8.6, gy-0.44, 3.45],
+      0.0, 0.0, 0.5, 0.5, 10
+    );
+    // Trimmed boxwood hedge in front of granite wall + stainless retractable gates on left/right lanes
+    pushBox(0, gy-1.5, 0.16, 17.0, 1.2, 0.75, [0.16,0.48,0.16], 7);
+    for(let gx=-19.5;gx<=-10.0;gx+=1.1) pushBox(gx, gy, 0.16, 0.10, 0.25, 1.55, [0.82,0.86,0.90], 6);
+    for(let gx= 10.0;gx<= 19.5;gx+=1.1) pushBox(gx, gy, 0.16, 0.10, 0.25, 1.55, [0.82,0.86,0.90], 6);
+
+    // Twin Bright Cyan/Sky-Blue Guardhouse Canopies flanking left (-36) & right (+36)
+    [-36.5, 36.5].forEach(gx=>{
+      // Bright cyan canopy roof (10m x 17m)
+      pushBox(gx, gy+2.0, 4.1, 10.2, 16.5, 0.42, cyanRoof, 6);
+      // Slim white columns
+      for(const dx of [-4.2, 4.2]) for(const dy of [-6.8, 0, 6.8]) pushTaper(gx+dx,gy+2.0+dy,0.16,0.12,gx+dx,gy+2.0+dy,4.1,0.12,[0.92,0.94,0.96],6,6);
+      // Cream/yellow guard booth underneath
+      pushBox(gx, gy+2.0, 0.16, 4.2, 7.6, 3.2, creamCol, 0);
+      pushBox(gx, gy+2.0, 1.35, 4.35, 5.2, 1.25, [0.16,0.24,0.34], 6);
+    });
+
+    // Perimeter cream-pillared iron fence extending left & right + exterior spherical trimmed shrubs
+    for(let fx=-180;fx<=180;fx+=7.5){
+      if(Math.abs(fx)<43) continue;
+      pushBox(fx, gy, 0.16, 0.55, 0.55, 2.1, creamCol, 0);
+      pushBox(fx+3.75, gy, 0.16, 7.0, 0.35, 0.65, creamCol, 0);
+      pushBox(fx+3.75, gy, 0.85, 7.0, 0.08, 1.15, [0.24,0.28,0.32], 6);
+      // Exterior spherical trimmed bushes along sidewalk
+      if(Math.abs(fx)<110) pushEllip(fx, gy-3.4, 0.85, 1.2, 1.2, 0.85, [0.18,0.46,0.14], 7, 4, 6);
+    }
+  }
+
+  // ==================== 3. ENTRY PLAZA, TWIN GRASS ISLANDS & 5-FLAG CEREMONIAL PLINTH ====================
+  if(CAT_VIS.plaza){
+    // Central landscaped median (X: -6.8..+6.8, Y: -116..-92)
+    const mLoop=roundedRectLoop(0, -104, 6.4, 11.5, 2.2, 6);
+    pushRingStrip(mLoop.map(()=>[0,-104]), mLoop, 0.0, 0.32, [0.22,0.56,0.18], 7);
+    // Y-shaped bright yellow & red flowerbed inside median
+    pushBox(0, -106, 0.32, 1.8, 9.0, 0.25, [0.94,0.72,0.12], 7);
+    pushBox(-2.2, -100, 0.32, 3.5, 2.2, 0.28, [0.92,0.24,0.20], 7);
+    pushBox( 2.2, -100, 0.32, 3.5, 2.2, 0.28, [0.92,0.24,0.20], 7);
+
+    // Raised Blue-and-Red Ceremonial Plinth flying 5 RED FLAGS (X=0, Y=-89.5)
+    pushBox(0, -89.5, 0.16, 12.2, 4.4, 0.85, [0.08,0.44,0.86], 0);
+    pushBox(0, -89.5, 1.01, 11.6, 3.8, 0.32, [0.88,0.16,0.18], 0);
+    for(let f=-2;f<=2;f++){
+      const fx = f*2.15;
+      pushTaper(fx, -89.5, 1.3, 0.06, fx, -89.5, 8.6, 0.04, [0.94,0.95,0.97], 6, 6);
+      pushBox(fx+0.85, -89.5, 7.1, 1.65, 0.08, 1.12, [0.94,0.14,0.14], 0); // Red flag!
+      pushBox(fx+0.85, -89.5, 7.45, 0.36, 0.10, 0.36, [0.98,0.88,0.18], 8); // Gold star!
+    }
+
+    // Twin large rounded-corner grass islands flanking entry/exit lanes (X=±32, Y=-104)
+    [-32.5, 32.5].forEach(ix=>{
+      const iLoop=roundedRectLoop(ix, -104, 16.5, 11.5, 4.2, 7);
+      pushRingStrip(iLoop.map(()=>[ix,-104]), iLoop, 0.0, 0.30, [0.22,0.56,0.18], 7);
+      // Ornamental burgundy shrubs & small trees inside grass islands
+      for(const [dx,dy] of [[-7,-4],[0,3],[7,-3],[-4,5],[6,4]]){
+        pushEllip(ix+dx, -104+dy, 0.95, 1.5, 1.5, 0.85, (dx+dy)%2===0?[0.52,0.14,0.18]:[0.20,0.54,0.16], 7, 4, 6);
+      }
+    });
+  }
+
+  // ==================== 4. CENTRAL 130m × 76m LOT (TOGGLE: EXISTING FIELD vs PROPOSED COMPLEX!) ====================
+  if(CAT_VIS.center){
+    const oLoop=roundedRectLoop(0, 0, 38.0, 65.0, 5.8, 7);
+    pushRingStrip(oLoop.map(()=>[0,0]), oLoop, 0.0, 0.18, [0.84,0.85,0.87], 3);
+
+    if(ST.mode === "existing"){
+      // REAL-WORLD EXISTING CONDITION (matching final_step_50.png 1:1): Grass-and-sand fenced soccer field!
+      pushBox(0, 0, 0.18, 69.0, 122.0, 0.08, [0.46,0.52,0.28], 12);
+      // Perimeter low curb & white fence posts around field
+      for(let fy=-60;fy<=60;fy+=10){
+        pushBox(-34.8, fy, 0.18, 0.16, 0.16, 1.4, [0.88,0.90,0.92], 6);
+        pushBox( 34.8, fy, 0.18, 0.16, 0.16, 1.4, [0.88,0.90,0.92], 6);
+      }
+      // Existing white soccer goalposts visible in flycam
+      for(const [gx,gy] of [[-31, -28],[31, -28],[-31, 22],[31, 22]]){
+        pushBox(gx, gy-2.4, 0.26, 0.12, 0.12, 2.2, [0.96,0.97,0.99], 6);
+        pushBox(gx, gy+2.4, 0.26, 0.12, 0.12, 2.2, [0.96,0.97,0.99], 6);
+        pushBox(gx, gy, 2.46, 0.12, 4.9, 0.12, [0.96,0.97,0.99], 6);
+      }
+    } else {
+      // PROPOSED 130m × 76m SPORTS & EVENT COMPLEX DROPPED RIGHT INTO THE REAL CAMPUS!
+      const zW=0.18, zT=0.30, zC=0.34;
+      // U-shaped 4-lane Red Tartan Track
+      const inP=uTrackPath(0,10), outP=uTrackPath(4.8,10);
+      pushRingStrip(inP, outP, zT-0.08, zT, [0.84,0.26,0.20], 2, false);
+      for(let l=0;l<=4;l++){
+        const off=l*1.2;
+        pushRingStrip(uTrackPath(off-0.05,10), uTrackPath(off+0.05,10), zT, zT+0.015, [0.98,0.99,1.0], 8, false);
+      }
+      // Football Pitch (South: Y=-51..-22)
+      pushBox(0, -36.5, zC-0.08, 50.0, 29.0, 0.08, [0.16,0.68,0.22], 1);
+      const WHT=[0.98,0.99,1.0], YEL=[0.96,0.88,0.16], lw=0.16, zl=zC+0.02;
+      const rectL=(cx,cy,dx,dy,col)=>{pushBox(cx,cy+dy/2,zl,dx,lw,0.01,col,8);pushBox(cx,cy-dy/2,zl,dx,lw,0.01,col,8);pushBox(cx-dx/2,cy,zl,lw,dy,0.01,col,8);pushBox(cx+dx/2,cy,zl,lw,dy,0.01,col,8);};
+      rectL(0,-36.5,46,25.6,WHT); pushBox(0,-36.5,zl,lw,25.6,0.01,WHT,8);
+      pushArcLine(0,-36.5,4.6,0,Math.PI*2,lw,zl+0.01,WHT,8,24);
+      rectL(-19.2,-36.5,7.6,14.8,WHT); rectL(19.2,-36.5,7.6,14.8,WHT);
+      for(const gx of [-23.1,23.1]){pushBox(gx,-36.5,zC+1.1,1.6,5.4,2.2,[0.96,0.97,0.99],5);}
+      // Flower divider hedge
+      pushBox(0,-20.5,zW,50.4,2.2,0.45,[0.20,0.54,0.20],7);
+      // Blue Multi-Purpose Court (Center: Y=-19..+10)
+      pushBox(0, -4.5, zC-0.08, 50.0, 29.0, 0.08, [0.14,0.46,0.88], 11);
+      rectL(0,-4.5,47,26.2,WHT);
+      pushBox(-20.4,-4.5,zC+0.01,6.2,5.2,0.01,[0.88,0.40,0.16],11);
+      pushBox( 20.4,-4.5,zC+0.01,6.2,5.2,0.01,[0.88,0.40,0.16],11);
+      rectL(0,-4.5,17.6,23.0,YEL); pushBox(0,-4.5,zC+1.5,0.06,20.0,1.1,[0.98,0.99,1.0],5);
+      // Stepped Amphitheater (Y=+24..+39, sloping down toward North Stage!)
+      for(let t=0;t<7;t++){
+        const yP=26.0+t*1.75, hS=0.22*(7-t);
+        pushBox(0,yP,zW,22.4,1.72,hS,[0.84,0.86,0.88],0);
+      }
+      // 02 KTX&ĐTĐH Official Logo Monuments (Q2: 0..0.5, 0.5..1.0)
+      [-16.2, 16.2].forEach(mx=>{
+        pushArcLine(mx,36.5,3.2,0,Math.PI*2,0.75,zW+0.2,[0.22,0.56,0.22],7,18);
+        pushBox(mx,36.8,zW+0.5,5.2,0.5,4.0,[0.94,0.95,0.97],0);
+        pushSignQuad([mx-2.5,36.5,zW+0.55],[mx+2.5,36.5,zW+0.55],[mx+2.5,36.5,zW+4.45],[mx-2.5,36.5,zW+4.45],0.0,0.5,0.5,1.0,10);
+      });
+      // Main Arched-Roof Stage ĐHQG-HCM (Q1: 0.5..1.0, 0..0.5)
+      pushBox(0, 51.5, zW, 23.5, 12.5, 1.45, [0.20,0.24,0.30], 0);
+      [-10.6,10.6].forEach(tx=>pushBox(tx,51.5,zW+1.45,1.2,6.8,7.6,[0.90,0.92,0.95],6));
+      for(let i=0;i<14;i++){
+        const x0=-12.2+24.4*(i/14), x1=-12.2+24.4*((i+1)/14);
+        const z0=zW+9.0+3.7*Math.cos((x0/12.2)*Math.PI/2), z1=zW+9.0+3.7*Math.cos((x1/12.2)*Math.PI/2);
+        pushQuad([x0,45.5,z0],[x1,45.5,z1],[x1,57.5,z1],[x0,57.5,z0],[0.96,0.97,0.99],0);
+      }
+      pushSignQuad([-7.7,55.2,zW+2.1],[7.7,55.2,zW+2.1],[7.7,55.2,zW+8.5],[-7.7,55.2,zW+8.5],0.5,0.0,1.0,0.5,9);
+      // 02 WC Pavilions & 02 EV Charging Stations (Q3)
+      [-24.2,24.2].forEach(wx=>{
+        pushBox(wx,53.5,zW,10.6,6.6,4.2,[0.74,0.52,0.30],0);
+        pushBox(wx,53.5,zW+4.1,11.6,7.4,0.45,[0.86,0.88,0.92],0);
+        pushSignQuad([wx-2.1,50.15,zW+1.3],[wx+2.1,50.15,zW+1.3],[wx+2.1,50.15,zW+3.5],[wx-2.1,50.15,zW+3.5],0.5,0.75,1.0,1.0,10);
+      });
+      [-27.5,27.5].forEach((exX,side)=>{
+        pushBox(exX,41.2,zW+3.1,11.4,4.4,0.35,[0.95,0.96,0.98],6);
+        const sx=side===0?-24.8:24.8;
+        pushSignQuad([sx-2.7,29.5,zW+2.0],[sx+2.7,29.5,zW+2.0],[sx+2.7,29.5,zW+4.5],[sx-2.7,29.5,zW+4.5],0.5,0.5,1.0,0.75,9);
+      });
+    }
+  }
+
+  // ==================== 5. CENTRAL FLAGPOLE PARK (CỘT CỜ) & SEMICIRCULAR PLAZA (Y = +79..+208) ====================
+  if(CAT_VIS.park){
+    const pLoop=roundedRectLoop(0, 134, 37.5, 52.0, 5.0, 6);
+    pushRingStrip(pLoop.map(()=>[0,134]), pLoop, 0.0, 0.22, [0.20,0.48,0.16], 7);
+    // Paved cross & diagonal pedestrian walkways
+    pushBox(0, 134, 0.24, 5.2, 102.0, 0.04, [0.80,0.81,0.83], 3);
+    pushBox(0, 134, 0.24, 74.0, 5.2, 0.04, [0.80,0.81,0.83], 3);
+    // Circular central Flagpole Plaza ("Toàn cảnh" / Cột cờ Khu B)
+    const cPts=[]; for(let i=0;i<24;i++){const a=i/24*Math.PI*2; cPts.push([12.5*Math.cos(a), 134+12.5*Math.sin(a)]);}
+    pushRingStrip(cPts.map(()=>[0,134]), cPts, 0.22, 0.30, [0.86,0.87,0.89], 3);
+    // Central white Flagpole monument + tall 18m pole + red flag
+    pushBox(0, 134, 0.30, 5.2, 5.2, 0.9, [0.92,0.93,0.95], 0);
+    pushTaper(0, 134, 1.2, 0.22, 0, 134, 19.0, 0.08, [0.95,0.96,0.98], 6, 8);
+    pushBox(1.8, 134, 16.5, 3.6, 0.12, 2.2, [0.94,0.14,0.14], 0);
+    // Semicircular D-shaped plaza in front of Cluster BE
+    pushBox(0, 198, 0.0, 108.0, 22.0, 0.16, [0.76,0.78,0.80], 3);
+  }
+
+  // ==================== 6–10. ALL 5 REAL KTX KHU B DORMITORY CLUSTERS (22 TOWERS!) ====================
+  const WHT=[0.88,0.90,0.92], SKY=[0.80,0.88,0.94], TEAL=[0.14,0.34,0.44], BLU_ROOF=[0.66,0.82,0.92];
+  const CREAM=[0.89,0.84,0.74], TAN=[0.66,0.52,0.38], CYAN=[0.12,0.72,0.90], NAVY=[0.10,0.26,0.48];
+  const SAGE=[0.74,0.79,0.72], GREY=[0.76,0.79,0.82];
+
+  // 6. CLUSTER BA (Foreground Left: BA1–BA5)
+  if(CAT_VIS.ba){
+    addDormTower(-78, -68, 22, 42, 12, SKY,  TEAL, BLU_ROOF); // BA1
+    addDormTower(-78, -16, 22, 40, 12, SKY,  TEAL, BLU_ROOF); // BA2 (BQL_BA)
+    // 1-story light-green/cream service link podium between BA1 & BA2
+    pushBox(-65, -42, 0.16, 7.5, 62.0, 4.4, [0.74,0.86,0.76], 0);
+    addDormTower(-80,  38, 22, 42, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // BA3 (yellow core!)
+    addDormTower(-126,-44, 22, 44, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // BA4
+    addDormTower(-126, 20, 22, 44, 12, GREY, TEAL, [0.84,0.86,0.88], {yellowCore:'E'}); // BA5
+  }
+
+  // 7. CLUSTER BB (Foreground Right: B01–B05)
+  if(CAT_VIS.bb){
+    addDormTower( 86, -64, 28, 42, 12, WHT,   TEAL, BLU_ROOF);                                    // B01 (iconic front-right white!)
+    addDormTower( 80,  -8, 24, 38, 10, CREAM, TAN,  [0.86,0.76,0.66], {pentCol:[0.82,0.56,0.40]});// B02 (10F warm cream/beige BQL_BB!)
+    addDormTower( 80,  46, 22, 42, 12, GREY,  TEAL, [0.84,0.86,0.88], {yellowCore:'W'});          // B03 (yellow core!)
+    addDormTower(138, -56, 24, 40, 12, CYAN,  NAVY, [0.16,0.68,0.88], {yellowCore:'S'});          // B04 (bright cyan tower!)
+    addDormTower(138,  30, 24, 44, 12, GREY,  TEAL, [0.84,0.86,0.88], {yellowCore:'W'});          // B05 (yellow core!)
+  }
+
+  // 8. CLUSTER BC (Mid-Rear Left: C01–C05)
+  if(CAT_VIS.bc){
+    addDormTower(-78, 106, 22, 38, 12, SKY,  TEAL, BLU_ROOF); // C01
+    addDormTower(-78, 156, 22, 38, 12, SKY,  TEAL, BLU_ROOF); // C02
+    addDormTower(-124,168, 24, 38, 12, WHT,  TEAL, [0.82,0.85,0.88]); // C03
+    addDormTower(-122,114, 22, 36, 12, SAGE, [0.34,0.42,0.36], [0.76,0.80,0.74]); // C04 (sage green!)
+    addDormTower(-154,102, 22, 36, 12, SAGE, [0.34,0.42,0.36], [0.76,0.80,0.74]); // C05 (sage green!)
+  }
+
+  // 9. CLUSTER BD (Mid-Rear Right: D02–D06)
+  if(CAT_VIS.bd){
+    addDormTower( 78, 114, 24, 34, 12, CYAN, NAVY, [0.14,0.68,0.92], {yellowCore:'S'}); // D02 (iconic cyan corner tower!)
+    addDormTower( 78, 166, 24, 38, 12, WHT,  TEAL, [0.82,0.85,0.88]); // D03
+    addDormTower(120, 178, 24, 38, 12, WHT,  TEAL, [0.82,0.85,0.88]); // D04
+    addDormTower(126, 118, 24, 40, 12, GREY, TEAL, [0.78,0.82,0.86]); // D05
+    addDormTower(156, 112, 22, 38, 12, GREY, TEAL, [0.78,0.82,0.86]); // D06
+  }
+
+  // 10. CLUSTER BE (Monumental 16-Story Polychrome Focal Landmark at Far North End!)
+  if(CAT_VIS.be){
+    const by=228, hB=7.2, hU=45.0, hT=hB+hU;
+    // Continuous 2-story dark teal podium base
+    pushBox(0, by, 0.16, 66.5, 22.5, hB, TEAL, 13);
+    // Symmetrical polychrome 16-story facade bands: Yellow outer -> Cyan mid -> Coral-Red center!
+    pushBox(-27.5, by, 0.16+hB, 11.0, 22.0, hU, [0.96,0.86,0.16], 14); // Outer Left Yellow
+    pushBox( 27.5, by, 0.16+hB, 11.0, 22.0, hU, [0.96,0.86,0.16], 14); // Outer Right Yellow
+    pushBox(-16.5, by, 0.16+hB, 11.0, 22.0, hU, [0.14,0.76,0.90], 14); // Mid Left Cyan
+    pushBox( 16.5, by, 0.16+hB, 11.0, 22.0, hU, [0.14,0.76,0.90], 14); // Mid Right Cyan
+    pushBox( -5.5, by, 0.16+hB, 11.0, 22.0, hU, [0.92,0.28,0.34], 14); // Center-Left Coral Red
+    pushBox(  5.5, by, 0.16+hB, 11.0, 22.0, hU, [0.92,0.28,0.34], 14); // Center-Right Coral Red
+    // Center dark-teal seam + continuous cyan/teal roof crown
+    pushBox(0, by-10.8, 0.16+hB, 1.6, 1.2, hU+1.5, TEAL, 0);
+    pushBox(0, by, 0.16+hT, 67.2, 23.0, 1.8, [0.12,0.58,0.76], 0);
+    pushBox(0, by, 0.16+hT+1.7, 65.0, 20.5, 0.25, [0.76,0.84,0.90], 0);
+    // Flanking E01 & E04 background wings
+    addDormTower(-66, 224, 24, 30, 14, WHT, TEAL, BLU_ROOF);
+    addDormTower( 66, 224, 24, 30, 14, WHT, TEAL, BLU_ROOF);
+  }
+
+  // ==================== 11. LUSH CAMPUS SHADE TREES (AVENUES, CENTRAL PARK & COURTYARDS) ====================
+  if(CAT_VIS.trees){
+    const tPts=[];
+    // Continuous shade trees lining BOTH sides of Left & Right main avenues
+    for(let y=-62;y<=182;y+=14.5){
+      tPts.push([-37.0,y,0.18],[37.0,y,0.18],[-55.5,y,0.18],[55.5,y,0.18]);
+    }
+    // Dense mature tropical tree canopy inside Central Flagpole Park (avoiding walkways & flagpole ring)
+    for(let y=88;y<=176;y+=12.5){
+      for(const x of [-28,-16,16,28]){
+        if(Math.hypot(x, y-134)>15.5) tPts.push([x+(y%7)*0.4, y, 0.22]);
+      }
+    }
+    // Exterior boulevard & courtyard trees
+    for(let x=-150;x<=150;x+=22){
+      if(Math.abs(x)>48) tPts.push([x, -118, 0.16]);
+      tPts.push([x, -160, 0.0]);
+    }
+    const leafCols=[[0.14,0.44,0.14],[0.19,0.52,0.18],[0.26,0.58,0.20],[0.32,0.64,0.22]];
+    tPts.forEach(([tx,ty,tz], idx)=>{
+      const sc=0.95+((idx*37)%100)/220, th=2.8*sc;
+      pushTaper(tx,ty,tz, 0.24*sc, tx,ty,tz+th, 0.14*sc, [0.38,0.28,0.19], 0, 5);
+      pushEllip(tx,ty,tz+th+1.6*sc, 2.7*sc,2.6*sc,1.7*sc, leafCols[idx%4], 7, 4, 6);
+      pushEllip(tx+0.9*sc,ty-0.7*sc,tz+th+2.4*sc, 1.8*sc,1.8*sc,1.3*sc, leafCols[(idx+2)%4], 7, 3, 6);
+    });
+  }
+
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tris),gl.STATIC_DRAW);
+  const stride=12*4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,3,gl.FLOAT,false,stride,24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,1,gl.FLOAT,false,stride,36);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4,2,gl.FLOAT,false,stride,40);
+  triCount=tris.length/12;
+}
+
+/* ==================== 4. LIGHTING PRESETS, CAMERA, 3D HOTSPOT LABELS & RENDER LOOP ==================== */
+const PRESETS={
+  morning: { vi:"Sáng trong (09:30)",  az:132, el:54, sun:[1.0,0.97,0.90], top:[0.22,0.52,0.90], hor:[0.76,0.87,0.98], night:0, exp:0.98 },
+  golden:  { vi:"Hoàng hôn D5 (17:15)",az:38,  el:20, sun:[1.0,0.74,0.44], top:[0.22,0.40,0.72], hor:[0.96,0.68,0.45], night:0, exp:1.08 },
+  night:   { vi:"Ban đêm LED (20:00)", az:210, el:28, sun:[0.30,0.42,0.70],top:[0.03,0.06,0.14], hor:[0.09,0.14,0.24], night:1, exp:1.22 }
+};
+const ST={
+  mode:"existing", // "existing" | "proposed"
+  yaw:-1.5708, pitch:0.44, dist:250, tx:0, ty:20, tz:8,
+  preset:"morning", sunAz:132, sunEl:54, exp:0.98,
+  cutX:1, cutY:1, showLabels:true, relax:false, activeDrawer:null
+};
+
+function mat4Mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function mat4Persp(f,a,n,fa){const t=1/Math.tan(f/2),nf=1/(n-fa);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)*nf,-1,0,0,2*fa*n*nf,0]);}
+function mat4Ortho(l,r,b,t,n,f){return new Float32Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);}
+function mat4LookAt(e,c,u){
+  let zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;
+  let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xy/=l;xz/=l;
+  let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);
+}
+function mat4Inv(m){
+  const inv=new Float32Array(16);
+  inv[0]=m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+  inv[4]=-m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+  inv[8]=m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+  inv[12]=-m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+  inv[1]=-m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+  inv[5]=m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+  inv[9]=-m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+  inv[13]=m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+  inv[2]=m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+  inv[6]=-m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+  inv[10]=m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+  inv[14]=-m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+  inv[3]=-m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+  inv[7]=m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+  inv[11]=-m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+  inv[15]=m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+  let d=m[0]*inv[0]+m[1]*inv[4]+m[2]*inv[8]+m[3]*inv[12]; d=1/(d||1);
+  for(let i=0;i<16;i++)inv[i]*=d; return inv;
+}
+
+function project(vp,p){
+  const x=vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12];
+  const y=vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13];
+  const w=vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];
+  if(w<=0.5) return null;
+  return [(x/w*0.5+0.5)*hudCanvas.width,(0.5-y/w*0.5)*hudCanvas.height];
+}
+
+const LABELS=[
+  {p:[0,-124,10.5], t:"Cổng chính Khu B"},
+  {p:[-78,-16,44],  t:"Cụm BA (BA1–BA5)"},
+  {p:[ 80, -8,38],  t:"Cụm BB (B01–B05)"},
+  {p:[-78,132,44],  t:"Cụm BC (C01–C05)"},
+  {p:[ 78,114,44],  t:"Cụm BD (D02–D06)"},
+  {p:[  0,228,59],  t:"Cụm BE (16T Đa sắc)"},
+  {p:[  0,134,21],  t:"Cột cờ Trung tâm"}
+];
+
+function drawHUD(vp){
+  hud.clearRect(0,0,hudCanvas.width,hudCanvas.height);
+  if(!ST.showLabels) return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  hud.save();
+  hud.font=`700 ${11.5*dpr}px -apple-system,Segoe UI,Arial,sans-serif`;
+  hud.textAlign="center"; hud.textBaseline="middle";
+  for(const lb of LABELS){
+    const pt=project(vp,lb.p);
+    if(!pt || pt[0]<40 || pt[0]>hudCanvas.width-40 || pt[1]<50 || pt[1]>hudCanvas.height-70) continue;
+    const tw=hud.measureText(lb.t).width+16*dpr, th=22*dpr;
+    hud.fillStyle="rgba(15,23,42,0.82)";
+    hud.beginPath(); hud.roundRect(pt[0]-tw/2, pt[1]-th/2, tw, th, 6*dpr); hud.fill();
+    hud.strokeStyle="rgba(56,189,248,0.55)"; hud.lineWidth=1.1*dpr; hud.stroke();
+    hud.fillStyle="#f8fafc"; hud.fillText(lb.t, pt[0], pt[1]+0.5*dpr);
+  }
+  hud.restore();
+}
+
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);glCanvas.width=hudCanvas.width=Math.floor(innerWidth*dpr);glCanvas.height=hudCanvas.height=Math.floor(innerHeight*dpr);}
+addEventListener("resize",resize); resize();
+
+let lastT=performance.now();
+function draw(now){
+  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  if(ST.relax) ST.yaw+=dt*0.12;
+
+  const pr=PRESETS[ST.preset];
+  const az=ST.sunAz*Math.PI/180, el=ST.sunEl*Math.PI/180;
+  const sunDir=[Math.cos(el)*Math.cos(az), Math.cos(el)*Math.sin(az), Math.sin(el)];
+  const cutMax=[ST.cutX>=0.999?999:-190+ST.cutX*380, ST.cutY>=0.999?999:-165+ST.cutY*425, 999];
+
+  // Shadow pass (2K Depth)
+  const lVP=mat4Mul(mat4Ortho(-215,215,-225,225,10,640), mat4LookAt([sunDir[0]*280,45+sunDir[1]*280,sunDir[2]*280],[0,45,0],[0,0,1]));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shFBO); gl.viewport(0,0,SH_SIZE,SH_SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(shProg); gl.uniformMatrix4fv(SHU.lightVP,false,lVP); gl.uniform3fv(SHU.cutMax,cutMax);
+  gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
+
+  // Main pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,glCanvas.width,glCanvas.height); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const cp=Math.cos(ST.pitch),sp=Math.sin(ST.pitch),cy=Math.cos(ST.yaw),sy=Math.sin(ST.yaw);
+  const eye=[ST.tx+ST.dist*cp*cy, ST.ty+ST.dist*cp*sy, ST.tz+ST.dist*sp];
+  const vp=mat4Mul(mat4Persp(Math.PI/4.0, glCanvas.width/Math.max(1,glCanvas.height), 1.0, 1400), mat4LookAt(eye,[ST.tx,ST.ty,ST.tz],[0,0,1]));
+
+  gl.depthMask(false); gl.useProgram(skyProg);
+  gl.uniformMatrix4fv(SU.invVP,false,mat4Inv(vp)); gl.uniform3fv(SU.camPos,eye); gl.uniform3fv(SU.sunDir,sunDir);
+  gl.uniform3fv(SU.skyTop,pr.top); gl.uniform3fv(SU.skyHor,pr.hor); gl.uniform3fv(SU.sunCol,pr.sun); gl.uniform1f(SU.exp,ST.exp);
+  gl.bindVertexArray(skyVao); gl.drawArrays(gl.TRIANGLES,0,3); gl.depthMask(true);
+
+  gl.useProgram(mainProg);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,shTex); gl.uniform1i(MU.shadowMap,0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,atlasTex); gl.uniform1i(MU.atlas,1);
+  gl.uniformMatrix4fv(MU.vp,false,vp); gl.uniformMatrix4fv(MU.lightVP,false,lVP); gl.uniform3fv(MU.cutMax,cutMax);
+  gl.uniform3fv(MU.camPos,eye); gl.uniform3fv(MU.sunDir,sunDir); gl.uniform3fv(MU.sunCol,pr.sun);
+  gl.uniform3fv(MU.skyTop,pr.top); gl.uniform3fv(MU.skyHor,pr.hor); gl.uniform1f(MU.night,pr.night); gl.uniform1f(MU.exp,ST.exp);
+  gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
+
+  drawHUD(vp);
+  requestAnimationFrame(draw);
+}
+
+/* ==================== 5. CONTROLS, MODE TOGGLE & CAMPUS INFO MODAL ==================== */
+const ptrs=new Map(); let lastPinch=0;
+glCanvas.addEventListener("pointerdown",e=>{
+  glCanvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,btn:e.button,shift:e.shiftKey});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];lastPinch=Math.hypot(a.x-b.x,a.y-b.y);}
+});
+glCanvas.addEventListener("pointermove",e=>{
+  if(!ptrs.has(e.pointerId)) return;
+  const p=ptrs.get(e.pointerId);
+  const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+  if(ptrs.size===1){
+    if(p.btn===2||p.shift){
+      const s=ST.dist*0.0014, rx=-Math.sin(ST.yaw), ry=Math.cos(ST.yaw);
+      ST.tx-=rx*dx*s; ST.ty-=ry*dx*s; ST.tz+=dy*s;
+    } else {
+      ST.yaw-=dx*0.006; ST.pitch=Math.max(0.05,Math.min(1.48,ST.pitch+dy*0.006));
+    }
+  } else if(ptrs.size===2){
+    const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(lastPinch>0) ST.dist=Math.max(25,Math.min(540,ST.dist*(lastPinch/Math.max(1,d))));
+    lastPinch=d;
+  }
+});
+const clearPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)lastPinch=0;};
+glCanvas.addEventListener("pointerup",clearPtr); glCanvas.addEventListener("pointercancel",clearPtr);
+glCanvas.addEventListener("contextmenu",e=>e.preventDefault());
+glCanvas.addEventListener("wheel",e=>{e.preventDefault();ST.dist=Math.max(25,Math.min(540,ST.dist*(1+Math.sign(e.deltaY)*0.1)));},{passive:false});
+
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("on"),2400);}
+
+function setMode(m){
+  ST.mode=m;
+  document.getElementById("btnExisting").className="mbtn"+(m==="existing"?" on":"");
+  document.getElementById("btnProposed").className="mbtn"+(m==="proposed"?" on grn":"");
+  buildScene();
+  toast(m==="existing" ? "Đang hiển thị: Hiện trạng thực tế KTX Khu B (Flycam 360°)" : "Đang hiển thị: Tích hợp Phương án Khu Thể thao 130×76m vào KTX Khu B!");
+}
+document.getElementById("btnExisting").onclick=()=>setMode("existing");
+document.getElementById("btnProposed").onclick=()=>setMode("proposed");
+
+const CAMPUS_INFO=[
+  { zone:"Cổng chính Khu B", qty:"01 cổng + 02 nhà bảo vệ", spec:"Cổng cánh V 5 thanh lam xanh coban, tường đá granite nâu chữ vàng 'KÝ TÚC XÁ KHU B', 2 mái xanh dương & đảo 5 cột cờ" },
+  { zone:"Lô trung tâm 130×76m", qty:"9,880 m²", spec:"Hiện trạng: Sân cỏ/đất nện bóng đá · Quy hoạch mới: Sân bóng đá + Sân đa năng xanh + Đường chạy 4 làn + Sân khấu ĐHQG-HCM + 2 WC + 2 Trạm sạc EV" },
+  { zone:"Công viên Cột cờ", qty:"7,950 m²", spec:"Công viên cây xanh trung tâm, đường dạo bộ hướng tâm, quảng trường tròn Cột cờ Khu B & sân bán nguyệt trước cụm BE" },
+  { zone:"Cụm nhà BA (Trái trước)", qty:"05 tòa (BA1–BA5)", spec:"12 tầng · BA1–BA2 trắng xanh có đế xanh đậm & khối dịch vụ nối tầng trệt; BA3–BA5 lõi thang màu vàng mái cam nổi bật" },
+  { zone:"Cụm nhà BB (Phải trước)", qty:"05 tòa (B01–B05)", spec:"10–12 tầng · B01 trắng viền xanh, B02 10 tầng màu kem ấm (BQL_BB), B03 & B05 lõi vàng, B04 màu xanh dương nổi bật" },
+  { zone:"Cụm nhà BC (Trái sau)", qty:"05 tòa (C01–C05)", spec:"12 tầng · C01–C03 trắng xanh viền cổ vịt, C04–C05 màu xanh rêu nhạt đối xứng" },
+  { zone:"Cụm nhà BD (Phải sau)", qty:"05 tòa (D02–D06)", spec:"12 tầng · Điểm nhấn D02 góc đại lộ màu xanh cyan tươi có dải vàng đứng, D03–D06 màu trắng xám" },
+  { zone:"Cụm nhà BE (Đỉnh trục Bắc)", qty:"04 tòa (E01–E04)", spec:"14–16 tầng · Tòa đôi biểu tượng E02–E03 cao 16 tầng mặt đứng đa sắc Vàng – Xanh Cyan – Đỏ San hô chốt cuối trục đại lộ" }
+];
+
+function openInfo(){
+  document.querySelectorAll(".ov").forEach(n=>n.remove());
+  const ov=document.createElement("div"); ov.className="ov";
+  ov.innerHTML=`<div class="modal"><div class="modal-hd"><h2>🏢 Hiện Trạng Kiến Trúc KTX Khu B — Cổng Chính ĐHQG-HCM (Từ Flycam 360°)</h2>
+    <button class="xbtn">×</button></div>
+    <div class="modal-bd"><table class="boq">
+      <thead><tr><th>Phân khu</th><th>Quy mô</th><th>Đặc điểm kiến trúc thực tế tái dựng</th></tr></thead>
+      <tbody>${CAMPUS_INFO.map(r=>`<tr><td><b>${r.zone}</b></td><td style="color:var(--a2);white-space:nowrap"><b>${r.qty}</b></td><td style="color:var(--mu)">${r.spec}</td></tr>`).join("")}</tbody>
+    </table></div></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector(".xbtn").onclick=()=>ov.remove();
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+}
+
+const ICONS={
+  light:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/>`,
+  view:`<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>`,
+  cut:`<path d="M3 12h18M12 3v18"/><rect x="6" y="6" width="12" height="12" rx="1"/>`,
+  tree:`<path d="M4 6h16M4 12h10M4 18h14"/>`,
+  relax:`<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>`
+};
+
+function renderTree(){
+  document.getElementById("treeBody").innerHTML=CATS.map(c=>{
+    const rgb=`rgb(${c.col.map(v=>Math.round(v*255)).join(",")})`;
+    return `<div class="cat-row" data-cid="${c.id}"><span class="swatch" style="background:${rgb}"></span><span class="cat-name">${c.vi}</span><button class="eye ${CAT_VIS[c.id]?"":"dim"}">${CAT_VIS[c.id]?"👁":"🚫"}</button></div>`;
+  }).join("");
+  document.querySelectorAll("[data-cid]").forEach(r=>r.onclick=()=>{const id=r.dataset.cid;CAT_VIS[id]=!CAT_VIS[id];buildScene();renderTree();});
+}
+
+function renderDock(){
+  const items=[
+    ["light","Ánh sáng D5",ST.activeDrawer==="light"],
+    ["view","Góc máy",ST.activeDrawer==="view"],
+    ["cut","Mặt cắt 3D",ST.activeDrawer==="cut"],
+    ["tree","Phân khu",!document.getElementById("tree").classList.contains("off")], 0,
+    ["relax","Tự quay",ST.relax]
+  ];
+  const d=document.getElementById("dock");
+  d.innerHTML=items.map(it=>!it?`<div class="sep"></div>`:`<button class="dk ${it[2]?"on":""}" data-a="${it[0]}"><svg viewBox="0 0 24 24">${ICONS[it[0]]}</svg><span>${it[1]}</span></button>`).join("");
+  d.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a;
+    if(["light","view","cut"].includes(a)){ST.activeDrawer=ST.activeDrawer===a?null:a;renderDrawer();renderDock();}
+    else if(a==="tree"){document.getElementById("tree").classList.toggle("off");renderDock();}
+    else if(a==="relax"){ST.relax=!ST.relax;renderDock();}
+  });
+}
+
+function renderDrawer(){
+  const d=document.getElementById("drawer");
+  if(!ST.activeDrawer){d.classList.remove("on");return;}
+  d.classList.add("on");
+  if(ST.activeDrawer==="light"){
+    d.innerHTML=`<div class="btn-row" style="margin-bottom:8px">${Object.entries(PRESETS).map(([k,v])=>`<button class="bt ${ST.preset===k?"gold":""}" data-p="${k}">${v.vi}</button>`).join("")}</div>
+      <div class="ctrl-row"><label>Hướng nắng</label><input id="rAz" type="range" min="0" max="360" value="${ST.sunAz}"><span class="val">${ST.sunAz}°</span></div>
+      <div class="ctrl-row"><label>Độ cao nắng</label><input id="rEl" type="range" min="10" max="82" value="${ST.sunEl}"><span class="val">${ST.sunEl}°</span></div>`;
+    d.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p,p=PRESETS[k];ST.preset=k;ST.sunAz=p.az;ST.sunEl=p.el;ST.exp=p.exp;renderDrawer();});
+    d.querySelector("#rAz").oninput=e=>{ST.sunAz=Number(e.target.value);e.target.nextElementSibling.textContent=ST.sunAz+"°";};
+    d.querySelector("#rEl").oninput=e=>{ST.sunEl=Number(e.target.value);e.target.nextElementSibling.textContent=ST.sunEl+"°";};
+  } else if(ST.activeDrawer==="view"){
+    d.innerHTML=`<div class="btn-row">
+      <button class="bt grn" data-v="flycam">Góc Flycam Cổng chính</button>
+      <button class="bt" data-v="gate">Cận cảnh Cổng chính Khu B</button>
+      <button class="bt" data-v="center">Lô trung tâm 130×76m</button>
+      <button class="bt" data-v="be">Công viên Cột cờ & Cụm BE</button>
+      <button class="bt" data-v="top">Mặt bằng toàn khu B</button>
+      <button class="bt ${ST.showLabels?"pri":""}" id="bLbl">${ST.showLabels?"✓ Nhãn phân khu":"Hiện nhãn"}</button>
+    </div>`;
+    const ps={
+      flycam:{yaw:-1.5708,pitch:0.44,dist:250,tx:0,ty:20,tz:8},
+      gate:{yaw:-1.5708,pitch:0.14,dist:56,tx:0,ty:-120,tz:4.2},
+      center:{yaw:-1.5708,pitch:0.55,dist:150,tx:0,ty:-2,tz:2},
+      be:{yaw:-1.5708,pitch:0.26,dist:135,tx:0,ty:175,tz:16},
+      top:{yaw:-1.5708,pitch:1.47,dist:440,tx:0,ty:45,tz:0}
+    };
+    d.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{Object.assign(ST,ps[b.dataset.v]);ST.relax=false;renderDock();});
+    d.querySelector("#bLbl").onclick=()=>{ST.showLabels=!ST.showLabels;renderDrawer();};
+  } else if(ST.activeDrawer==="cut"){
+    d.innerHTML=`<div class="ctrl-row"><label>Cắt dọc (X)</label><input id="cX" type="range" min="0" max="100" value="${Math.round(ST.cutX*100)}"><span class="val">${Math.round(ST.cutX*100)}%</span></div>
+      <div class="ctrl-row"><label>Cắt ngang (Y)</label><input id="cY" type="range" min="0" max="100" value="${Math.round(ST.cutY*100)}"><span class="val">${Math.round(ST.cutY*100)}%</span></div>
+      <div class="btn-row"><button class="bt" id="cRst">Khôi phục toàn khu</button></div>`;
+    d.querySelector("#cX").oninput=e=>{ST.cutX=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+"%";};
+    d.querySelector("#cY").oninput=e=>{ST.cutY=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+"%";};
+    d.querySelector("#cRst").onclick=()=>{ST.cutX=1;ST.cutY=1;renderDrawer();};
+  }
+}
+
+document.getElementById("btnSnap").onclick=()=>{
+  const out=document.createElement("canvas"); out.width=glCanvas.width; out.height=glCanvas.height;
+  const ctx=out.getContext("2d"); ctx.drawImage(glCanvas,0,0); ctx.drawImage(hudCanvas,0,0);
+  const a=document.createElement("a"); a.href=out.toDataURL("image/png");
+  a.download=`KTX_KhuB_CongChinh_${ST.mode}.png`; a.click();
+  toast("Đã chụp ảnh Render PNG sắc nét!");
+};
+document.getElementById("btnInfo").onclick=openInfo;
+document.getElementById("btnShowAll").onclick=()=>{CATS.forEach(c=>CAT_VIS[c.id]=true);buildScene();renderTree();};
+
+buildScene(); renderTree(); renderDock(); renderDrawer();
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
