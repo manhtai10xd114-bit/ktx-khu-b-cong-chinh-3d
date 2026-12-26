@@ -93,7 +93,7 @@ table.boq td.num,table.boq th.num{text-align:right;font-variant-numeric:tabular-
     <span class="badge">KTX KHU B</span>
     <div>
       <h1>Ký Túc Xá Khu B — Cổng Chính ĐHQG-HCM</h1>
-      <small>Tái dựng 3D thực tế từ Flycam 360° · Cổng Cánh V · 22 Tòa BA–BE · Công Viên Cột Cờ</small>
+      <small>Ultra-HD 4K PBR · Tỷ lệ 1:1 CAD · Cổng Cánh V · Hồ Bán Nguyệt · 22 Tòa BA–BE</small>
     </div>
   </div>
   <div class="mode-switch glass" title="Chuyển đổi lô đất trung tâm 130×76m">
@@ -101,7 +101,7 @@ table.boq td.num,table.boq th.num{text-align:right;font-variant-numeric:tabular-
     <button class="mbtn" id="btnProposed">🏟 Quy hoạch mới 130×76m</button>
   </div>
   <div class="top-right">
-    <button class="pill gold" id="btnSnap">📷 Render PNG</button>
+    <button class="pill gold" id="btnSnap">📷 Render 4K PNG</button>
     <button class="pill" id="btnInfo">🏢 Danh mục cụm nhà</button>
   </div>
 </div>
@@ -145,14 +145,15 @@ if(!gl){document.body.innerHTML="<div style='padding:24px;color:#fff'>Cần trì
 function compile(t,s){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;}
 function linkProg(vs,fs){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
 
-// 1024x1024 Procedural Signage Atlas:
+// 2048x2048 Ultra-HD Procedural Signage Atlas (+ 16x Anisotropic Filtering):
 // Q0 (0..0.5, 0..0.5): Cổng chính Khu B Granite Monument Sign
 // Q1 (0.5..1, 0..0.5): Stage LED Screen ĐHQG-HCM (Proposed mode)
 // Q2 (0..0.5, 0.5..1): KTX&ĐTĐH Official V-Wave Logo Monument (Proposed mode)
 // Q3 (0.5..1, 0.5..1): EV Charging Signboard + WC Sign (Proposed mode)
 function createAtlas(){
-  const c=document.createElement("canvas"); c.width=1024; c.height=1024;
+  const c=document.createElement("canvas"); c.width=2048; c.height=2048;
   const ctx=c.getContext("2d");
+  ctx.scale(2, 2);
 
   const drawVLogo=(cx,cy,s,cL,cR)=>{
     ctx.save(); ctx.translate(cx,cy);
@@ -169,19 +170,25 @@ function createAtlas(){
     ctx.restore();
   };
 
-  // Q0: Cổng Chính Khu B Granite Monument Wall
+  // Q0: Cổng Chính Khu B Granite Monument Wall (Ultra-crisp 1024x1024 effective!)
   {
     const g=ctx.createLinearGradient(0,0,0,512);
     g.addColorStop(0,"#8d6e58"); g.addColorStop(0.5,"#755846"); g.addColorStop(1,"#5a4234");
     ctx.fillStyle=g; ctx.fillRect(0,0,512,512);
+    // Subtle polished granite mineral grain
+    for(let i=0;i<1400;i++){
+      ctx.fillStyle=i%2?"rgba(255,255,255,0.045)":"rgba(0,0,0,0.06)";
+      ctx.fillRect((i*73)%512, (i*137)%512, 2, 2);
+    }
     ctx.strokeStyle="#e5c06e"; ctx.lineWidth=10; ctx.strokeRect(18,24,476,464);
+    ctx.strokeStyle="rgba(255,245,200,0.45)"; ctx.lineWidth=2; ctx.strokeRect(28,34,456,444);
     ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.fillStyle="#fde047"; ctx.font="800 26px -apple-system,Segoe UI,Arial,sans-serif";
     ctx.fillText("ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH", 256, 98);
     ctx.fillStyle="#dbeafe"; ctx.font="800 22px -apple-system,Segoe UI,Arial,sans-serif";
     ctx.fillText("TRUNG TÂM QUẢN LÝ KÝ TÚC XÁ VÀ KHU ĐÔ THỊ", 256, 165);
     ctx.fillStyle="#facc15"; ctx.font="900 58px -apple-system,Segoe UI,Arial,sans-serif";
-    ctx.shadowColor="rgba(0,0,0,0.55)"; ctx.shadowBlur=8;
+    ctx.shadowColor="rgba(0,0,0,0.65)"; ctx.shadowBlur=10;
     ctx.fillText("KÝ TÚC XÁ KHU B", 256, 285);
     ctx.shadowBlur=0;
     ctx.fillStyle="#fef08a"; ctx.font="700 18px -apple-system,Segoe UI,Arial,sans-serif";
@@ -233,6 +240,11 @@ function createAtlas(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const aniso=gl.getExtension("EXT_texture_filter_anisotropic")||gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+  if(aniso){
+    const maxA=Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+    gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxA);
+  }
   return tex;
 }
 const atlasTex = createAtlas();
@@ -247,18 +259,41 @@ void main(){vUV=P[gl_VertexID]*0.5+0.5;gl_Position=vec4(P[gl_VertexID],0.9999,1.
 precision highp float;
 in vec2 vUV; uniform mat4 uInvVP; uniform vec3 uCamPos; uniform vec3 uSunDir;
 uniform vec3 uSkyTop; uniform vec3 uSkyHor; uniform vec3 uSunCol; uniform float uExp;
+uniform float uTime; uniform float uNight;
 out vec4 oCol;
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<5;i++){v+=a*n2(p);p=p*2.04+vec2(13.7,7.1);a*=0.5;}return v;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
 void main(){
   vec4 wp=uInvVP*vec4(vUV*2.0-1.0,1.0,1.0);
   vec3 dir=normalize(wp.xyz/wp.w-uCamPos);
   float h=clamp(dir.z,0.0,1.0);
-  vec3 col=mix(uSkyHor,uSkyTop,pow(h,0.52));
-  float sd=max(dot(dir,normalize(uSunDir)),0.0);
-  col+=uSunCol*pow(sd,16.0)*0.26 + uSunCol*pow(sd,280.0)*2.2;
+  vec3 col=mix(uSkyHor,uSkyTop,pow(h,0.48));
+  vec3 sD=normalize(uSunDir);
+  float sd=max(dot(dir,sD),0.0);
+  col+=uSunCol*pow(sd,12.0)*0.22 + uSunCol*pow(sd,180.0)*0.95 + uSunCol*pow(sd,1200.0)*3.2;
+  // Photorealistic Saigon tropical cumulus clouds drifting gently across sky dome
+  if(dir.z>0.03){
+    vec2 cuv=dir.xy/(dir.z+0.14)*1.65 + vec2(uTime*0.008, uTime*0.003);
+    float c1=fbm(cuv);
+    float c2=fbm(cuv*2.3 - vec2(uTime*0.012,0.0));
+    float cl=smoothstep(0.46, 0.78, c1*0.72+c2*0.28) * smoothstep(0.03, 0.24, dir.z);
+    float sunLit=smoothstep(0.38, 0.76, fbm(cuv - sD.xy*0.16));
+    vec3 cDark=mix(uSkyTop*0.82, vec3(0.08,0.12,0.20), uNight);
+    vec3 cBright=mix(vec3(1.04,1.02,0.98)*mix(vec3(1.0),uSunCol,0.35), vec3(0.16,0.22,0.34), uNight);
+    vec3 cCol=mix(cDark, cBright, 0.42+0.58*sunLit) + uSunCol*pow(sd,10.0)*0.25*(1.0-uNight);
+    col=mix(col, cCol, cl*mix(0.78, 0.30, uNight));
+  }
+  // Subtle crisp night stars when in LED Night mode
+  if(uNight>0.5 && dir.z>0.08){
+    vec2 suv=floor(dir.xy/(dir.z+0.25)*140.0);
+    float st=smoothstep(0.992, 0.999, h21(suv));
+    col+=vec3(0.85,0.92,1.0)*st*smoothstep(0.08,0.35,dir.z)*1.2;
+  }
   oCol=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
 }`);
-const SU={invVP:gl.getUniformLocation(skyProg,"uInvVP"),camPos:gl.getUniformLocation(skyProg,"uCamPos"),sunDir:gl.getUniformLocation(skyProg,"uSunDir"),skyTop:gl.getUniformLocation(skyProg,"uSkyTop"),skyHor:gl.getUniformLocation(skyProg,"uSkyHor"),sunCol:gl.getUniformLocation(skyProg,"uSunCol"),exp:gl.getUniformLocation(skyProg,"uExp")};
+const SU={invVP:gl.getUniformLocation(skyProg,"uInvVP"),camPos:gl.getUniformLocation(skyProg,"uCamPos"),sunDir:gl.getUniformLocation(skyProg,"uSunDir"),skyTop:gl.getUniformLocation(skyProg,"uSkyTop"),skyHor:gl.getUniformLocation(skyProg,"uSkyHor"),sunCol:gl.getUniformLocation(skyProg,"uSunCol"),exp:gl.getUniformLocation(skyProg,"uExp"),time:gl.getUniformLocation(skyProg,"uTime"),night:gl.getUniformLocation(skyProg,"uNight")};
 
 const shProg = linkProg(
 `#version 300 es
@@ -272,7 +307,7 @@ in vec3 vW; uniform vec3 uCutMax;
 void main(){if(vW.x>uCutMax.x||vW.y>uCutMax.y||vW.z>uCutMax.z) discard;}`);
 const SHU={lightVP:gl.getUniformLocation(shProg,"uLightVP"),cutMax:gl.getUniformLocation(shProg,"uCutMax")};
 
-const SH_SIZE=2048;
+const SH_SIZE=Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096?4096:2048);
 const shTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,shTex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SH_SIZE,SH_SIZE,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
@@ -315,17 +350,37 @@ in vec3 vW; in vec3 vN; in vec3 vCol; in float vMat; in vec2 vUV; in vec4 vLP;
 uniform sampler2D uShadowMap; uniform sampler2D uAtlas;
 uniform vec3 uCutMax; uniform vec3 uCamPos;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyTop; uniform vec3 uSkyHor;
-uniform float uNight; uniform float uExp; uniform float uTime;
+uniform float uNight; uniform float uExp; uniform float uTime; uniform float uShInv;
 out vec4 oCol;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm3(vec2 p){return noise(p)*0.55 + noise(p*2.13+3.1)*0.30 + noise(p*4.41+7.7)*0.15;}
+// Analytical anti-aliased pulse for crisp zero-moire architectural lines
+float aaBox(float x, float a, float b){
+  float w=max(fwidth(x)*0.85, 0.004);
+  return smoothstep(a-w, a+w, x) * (1.0 - smoothstep(b-w, b+w, x));
+}
+// 16-tap rotated Vogel-disk soft PCF shadows on 4K depth map
 float calcSh(vec4 lp,vec3 N,vec3 L){
   vec3 pr=lp.xyz/lp.w*0.5+0.5;
   if(pr.x<0.0||pr.x>1.0||pr.y<0.0||pr.y>1.0||pr.z>1.0) return 1.0;
-  float bias=max(0.0022*(1.0-dot(N,L)),0.0007), t=1.0/2048.0, s=0.0;
-  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float d=texture(uShadowMap,pr.xy+vec2(x,y)*t*1.35).r;s+=(pr.z-bias>d)?0.0:1.0;}
-  return s/9.0;
+  float bias=max(0.0016*(1.0-dot(N,L)), 0.00045);
+  float ang=hash(gl_FragCoord.xy)*6.28318;
+  float ca=cos(ang), sa=sin(ang);
+  mat2 rot=mat2(ca,-sa,sa,ca);
+  const vec2 P16[16]=vec2[16](
+    vec2(-0.9420,-0.3990),vec2( 0.9455,-0.7689),vec2(-0.0941,-0.9293),vec2( 0.3449, 0.2938),
+    vec2(-0.9158, 0.4577),vec2(-0.8154,-0.8791),vec2(-0.3827, 0.2767),vec2( 0.9748, 0.7564),
+    vec2( 0.4432,-0.9751),vec2( 0.5374,-0.4737),vec2(-0.2649,-0.4189),vec2( 0.7919, 0.1909),
+    vec2(-0.2418, 0.9970),vec2(-0.8140, 0.9143),vec2( 0.1998, 0.7864),vec2( 0.1438,-0.1410)
+  );
+  float s=0.0, rad=uShInv*1.55;
+  for(int i=0;i<16;i++){
+    float d=texture(uShadowMap, pr.xy + (rot*P16[i])*rad).r;
+    s+=(pr.z-bias>d)?0.0:1.0;
+  }
+  return s/16.0;
 }
 vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}
 
@@ -334,120 +389,210 @@ void main(){
   float mid=floor(vMat+0.5);
   vec3 N=normalize(vN), L=normalize(uSunDir), V=normalize(uCamPos-vW);
   vec3 alb=vCol;
-  float rough=0.72, metal=0.0, emis=0.0;
+  float rough=0.68, metal=0.0, emis=0.0, ao=1.0, reflMix=0.0;
 
-  if(mid==5.0){
+  if(mid==0.0){
+    // Crisp architectural concrete / stucco with subtle micro-grain & contact weathering
+    float gr=fbm3(vW.xy*1.6 + vW.z*1.4);
+    alb*=(0.93+0.13*gr);
+    ao*=mix(0.84, 1.0, smoothstep(0.15, 1.6, vW.z));
+    rough=0.62;
+  } else if(mid==5.0){
     vec2 g=abs(fract(vec2(vW.x+vW.y,vW.z)*8.5)-0.5);
     if(max(smoothstep(0.39,0.46,g.x),smoothstep(0.39,0.46,g.y))<0.25) discard;
   } else if(mid==1.0){
-    float stripe=step(0.5,fract(vW.x/5.0));
-    alb*=mix(0.91,1.06,stripe)*(0.94+0.12*noise(vW.xy*20.0)); rough=0.85;
+    float stripe=smoothstep(0.47,0.53,fract(vW.x/5.0));
+    float blade=fbm3(vW.xy*9.0);
+    alb*=mix(0.90,1.08,stripe)*(0.88+0.22*blade); rough=0.84;
   } else if(mid==2.0){
-    alb*=(0.93+0.14*noise(vW.xy*26.0)); rough=0.60;
+    alb*=(0.90+0.18*fbm3(vW.xy*14.0)); rough=0.56;
   } else if(mid==3.0){
-    vec2 tl=fract(vW.xy/0.85);
-    float gr=smoothstep(0.025,0.06,min(min(tl.x,1.0-tl.x),min(tl.y,1.0-tl.y)));
-    alb=mix(alb*0.80, alb*(0.95+0.08*hash(floor(vW.xy*12.0))), gr); rough=0.52;
+    // High-definition Terrazzo / Granite plaza paving with anti-aliased grout lines & mineral speckle
+    vec2 tl=fract(vW.xy/0.90);
+    vec2 fw=max(fwidth(vW.xy/0.90), vec2(0.008));
+    float gx=smoothstep(0.025, 0.025+fw.x*1.5, min(tl.x, 1.0-tl.x));
+    float gy=smoothstep(0.025, 0.025+fw.y*1.5, min(tl.y, 1.0-tl.y));
+    float tileVar=0.95+0.09*hash(floor(vW.xy/0.90));
+    float specGrain=0.96+0.08*noise(vW.xy*18.0);
+    alb=mix(alb*0.72, alb*tileVar*specGrain, gx*gy);
+    rough=mix(0.75, 0.42, gx*gy);
   } else if(mid==4.0){
-    alb*=(0.88+0.16*noise(vW.xy*6.0)); rough=0.84;
+    // Photorealistic aggregate asphalt with subtle tire lanes & crisp granular micro-relief
+    float agg=fbm3(vW.xy*4.2);
+    float fine=noise(vW.xy*24.0);
+    float laneWear=0.95+0.08*sin(vW.x*0.65)*cos(vW.y*0.04);
+    alb*=(0.84+0.20*agg+0.08*fine)*laneWear;
+    N=normalize(N + vec3((fine-0.5)*0.05, (agg-0.5)*0.05, 0.0));
+    rough=mix(0.74, 0.56, agg);
   } else if(mid==6.0){
-    metal=0.62; rough=0.28;
+    // Brushed architectural aluminum / painted steel / car clearcoat
+    metal=0.72; rough=0.22; reflMix=0.24;
   } else if(mid==7.0){
-    alb*=(0.80+0.34*noise(vW.xy*1.8+vW.z*1.5)); rough=0.86;
+    // Multi-octave tropical leaf-cluster bump shading (sunlit crown tops + cool deep foliage pockets!)
+    float f1=fbm3(vW.xy*1.45 + vW.z*1.35);
+    float f2=noise(vW.xy*5.5 + vW.z*4.8);
+    vec3 leafBump=vec3(f2-0.5, noise(vW.yz*5.2)-0.5, f1-0.5)*0.48;
+    N=normalize(N + leafBump);
+    vec3 warmLeaf=alb*vec3(1.16,1.14,0.88);
+    vec3 coolLeaf=alb*vec3(0.56,0.74,0.62);
+    alb=mix(coolLeaf, warmLeaf, clamp(f1*0.85+0.15*f2, 0.0, 1.0));
+    rough=0.80;
   } else if(mid==8.0){
-    rough=0.32;
-    if(vW.z>3.0) emis=mix(0.55,3.6,uNight);
+    rough=0.24;
+    if(vW.z>3.0) emis=mix(0.65, 4.2, uNight);
+    else emis=mix(0.05, 0.9, uNight);
   } else if(mid==9.0){
-    alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.85,2.2,uNight); rough=0.25;
+    alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.95, 2.5, uNight); rough=0.20;
   } else if(mid==10.0){
-    alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.15,1.15,uNight); rough=0.40;
+    alb=pow(texture(uAtlas,vUV).rgb,vec3(2.2)); emis=mix(0.18, 1.25, uNight); rough=0.34;
   } else if(mid==11.0){
-    alb*=(0.95+0.08*noise(vW.xy*22.0)); rough=0.52;
+    float gr=fbm3(vW.xy*11.0);
+    alb*=(0.93+0.13*gr); rough=0.46;
   } else if(mid==12.0){
-    // Real-world KTX Khu B existing grass-and-sand soccer field matching flycam!
-    float n1=noise(vW.xy*0.045), n2=noise(vW.xy*0.14+3.7), n3=noise(vW.xy*0.6);
-    float sandPatch=smoothstep(0.36,0.72, n1*0.65+n2*0.35 + smoothstep(20.0,-55.0,vW.y)*0.22);
-    vec3 grassC=vec3(0.24,0.44,0.14)*(0.85+0.25*n3);
-    vec3 sandC=vec3(0.74,0.67,0.52)*(0.90+0.16*n3);
-    alb=mix(grassC, sandC, sandPatch); rough=0.90;
+    // Ultra-detailed real KTX Khu B mottled grass & sandy soccer field matching flycam photo
+    float n1=fbm3(vW.xy*0.042), n2=fbm3(vW.xy*0.16+3.7), n3=noise(vW.xy*2.4);
+    float sandPatch=smoothstep(0.35, 0.72, n1*0.64+n2*0.36 + smoothstep(22.0,-58.0,vW.y)*0.22);
+    vec3 grassC=mix(vec3(0.18,0.38,0.11), vec3(0.30,0.52,0.16), n2)*(0.84+0.26*n3);
+    vec3 sandC=mix(vec3(0.68,0.60,0.45), vec3(0.82,0.75,0.60), n3);
+    alb=mix(grassC, sandC, sandPatch);
+    N=normalize(N+vec3((n3-0.5)*0.12,(n2-0.5)*0.10,0.0));
+    rough=0.88;
   } else if(mid==13.0){
-    // 2-story dark slate-teal dormitory podium with commercial bays
+    // High-definition 2-story commercial podium: aluminum storefront mullions + sky-reflective glass + warm shops
     if(abs(N.z)<0.4){
       float u=(abs(N.x)>0.5)?vW.y:vW.x;
       float bx=fract(u/3.8), bz=fract(vW.z/3.4);
-      float win=step(0.14,bx)*step(bx,0.86)*step(0.18,bz)*step(bz,0.82);
-      vec3 glass=mix(vec3(0.10,0.16,0.22), vec3(1.0,0.88,0.62), uNight*0.75);
-      alb=mix(alb, glass, win*0.78);
-      emis=win*uNight*0.95;
-      rough=mix(0.55,0.18,win);
+      float glassM=aaBox(bx, 0.11, 0.89) * aaBox(bz, 0.14, 0.86);
+      float mullX=aaBox(fract(bx*3.0), 0.44, 0.56);
+      float mullZ=aaBox(bz, 0.56, 0.61);
+      float frame=clamp(mullX+mullZ, 0.0, 1.0)*glassM;
+      vec3 gDay=mix(vec3(0.08,0.15,0.22), uSkyHor*0.65, 0.42);
+      vec3 gNight=vec3(1.0,0.86,0.56);
+      alb=mix(alb*(0.92+0.12*noise(vW.xy*2.0)), mix(gDay, gNight, uNight*0.82), glassM*(1.0-frame));
+      alb=mix(alb, vec3(0.24,0.28,0.34), frame);
+      emis=glassM*(1.0-frame)*uNight*1.15;
+      rough=mix(0.54, 0.10, glassM*(1.0-frame));
+      reflMix=glassM*(1.0-frame)*0.55;
     }
+    ao*=mix(0.72, 1.0, smoothstep(0.16, 1.8, vW.z));
   } else if(mid==14.0){
-    // Authentic 12-16 story KTX dormitory rhythmic balcony/window facade!
+    // ULTRA-HD 12–16F KTX Architectural Facade: projecting floor slabs, balcony railings, reflective glazing & AO!
     if(abs(N.z)<0.4){
       float u=(abs(N.x)>0.5)?vW.y:vW.x;
-      float colI=floor(u/3.4), flI=floor((vW.z-6.5)/3.15);
-      float fx=fract(u/3.4), fz=fract((vW.z-6.5)/3.15);
-      // Recessed balcony/window opening + thin horizontal floor slab shadow
-      float win=step(0.18,fx)*step(fx,0.82)*step(0.28,fz)*step(fz,0.82);
-      float slab=step(fz,0.10);
-      float lit=step(0.42, hash(vec2(colI*13.7+floor(vW.x*0.1), flI*29.3+floor(vW.y*0.1))));
-      vec3 winDay=vec3(0.16,0.22,0.28);
-      vec3 winNight=mix(vec3(0.08,0.12,0.18), vec3(1.0,0.86,0.56), lit);
-      alb=mix(alb, alb*0.78, slab*0.45);
-      alb=mix(alb, mix(winDay, winNight, uNight), win*0.85);
-      emis=win*lit*uNight*1.45;
-      rough=mix(0.68,0.20,win);
+      float cellU=u/3.4, cellZ=(vW.z-6.5)/3.15;
+      float colI=floor(cellU), flI=floor(cellZ);
+      float fx=fract(cellU), fz=fract(cellZ);
+      // Structural pilasters & floor slab cornice with underside shadow
+      float slab=aaBox(fz, 0.0, 0.13);
+      float slabAO=1.0 - aaBox(fz, 0.84, 0.99)*0.34;
+      float pilaster=1.0 - aaBox(fx, 0.11, 0.89);
+      // Recessed balcony cavity + reflective sliding glass doors + metallic balustrade railing!
+      float recess=aaBox(fx, 0.13, 0.87) * aaBox(fz, 0.14, 0.86);
+      float railTop=aaBox(fz, 0.42, 0.47) * aaBox(fx, 0.13, 0.87);
+      float railBars=aaBox(fract(fx*10.0), 0.36, 0.64) * aaBox(fz, 0.14, 0.44) * aaBox(fx, 0.14, 0.86);
+      float glassArea=aaBox(fx, 0.18, 0.82) * aaBox(fz, 0.44, 0.83);
+      float winMull=aaBox(fx, 0.48, 0.52) * glassArea;
+      float rnd=hash(vec2(colI*13.7+floor(vW.x*0.1), flI*29.3+floor(vW.y*0.1)));
+      float lit=step(0.40, rnd);
+      float curtain=0.72+0.28*step(0.55, fract(rnd*7.3));
+
+      // Plaster micro-texture + vertical weathering gradient
+      vec3 wallC=alb*(0.94+0.10*noise(vec2(u*1.8, vW.z*1.6)))*slabAO;
+      vec3 darkAlcove=wallC*0.36;
+      vec3 glassDay=mix(vec3(0.11,0.18,0.26)*curtain, mix(uSkyHor,uSkyTop,0.45)*0.72, 0.38);
+      vec3 glassNight=mix(vec3(0.07,0.10,0.16), vec3(1.0,0.85,0.52), lit);
+
+      vec3 c=mix(wallC, darkAlcove, recess*0.85);
+      c=mix(c, mix(glassDay, glassNight, uNight), glassArea*(1.0-winMull));
+      c=mix(c, vec3(0.84,0.88,0.92), winMull*0.85);
+      // Crisp light concrete floor slab band & metallic balcony handrail
+      c=mix(c, mix(alb*1.08, vec3(0.92,0.94,0.96), 0.35), slab);
+      c=mix(c, vec3(0.76,0.80,0.85), clamp(railTop+railBars*0.75, 0.0, 1.0));
+      c*=mix(1.0, 0.94, pilaster*0.25);
+
+      alb=c;
+      emis=glassArea*(1.0-winMull)*lit*uNight*1.65;
+      rough=mix(0.64, 0.09, glassArea*(1.0-winMull));
+      reflMix=glassArea*(1.0-winMull)*0.52;
+      // Subtle architectural normal bevel on slab ledges for crisp sunlight catch
+      if(slab>0.5) N=normalize(N+vec3(0.0,0.0,0.22));
     }
+    ao*=mix(0.76, 1.0, smoothstep(6.5, 11.5, vW.z));
   } else if(mid==15.0){
-    // Hồ Bán Nguyệt — shimmering turquoise-sapphire water with animated ripples & sky Fresnel reflection!
+    // ULTRA-HD Hồ Bán Nguyệt — 4-octave animated waves, razor-sharp sun sparkles, depth tint & night LED reflections!
     float rC=length(vW.xy-vec2(0.0,303.0));
-    float w1=sin(vW.x*0.85+uTime*1.9)*cos(vW.y*0.75-uTime*1.4);
-    float w2=sin(rC*1.8-uTime*3.6)*0.55;
-    N=normalize(vec3(w1*0.045+w2*0.03, cos(vW.y*0.9+uTime*1.6)*0.045, 1.0));
-    float fres=pow(1.0-max(dot(N,V),0.0), 3.0);
-    vec3 deepW=vec3(0.04,0.34,0.56), shalW=vec3(0.10,0.58,0.74);
-    vec3 baseW=mix(shalW, deepW, smoothstep(6.0, 34.0, rC));
-    // Foam rings around central fountain & arc jets
-    float foam=smoothstep(0.75, 0.98, sin(rC*2.2-uTime*4.2))*smoothstep(24.0, 4.0, rC)*0.32;
-    vec3 skyRefl=mix(uSkyHor, uSkyTop, 0.55);
-    alb=mix(baseW, skyRefl, clamp(0.18+fres*0.62, 0.0, 0.80)) + vec3(foam);
-    metal=0.35; rough=0.08;
+    float dF=length(vW.xy-vec2(0.0,318.4));
+    float w1=sin(vW.x*0.95+uTime*2.1)*cos(vW.y*0.85-uTime*1.6);
+    float w2=sin(vW.x*2.4-vW.y*1.9+uTime*3.2)*0.45;
+    float w3=sin(dF*2.4-uTime*4.8)*0.65*smoothstep(28.0, 2.0, dF);
+    float w4=cos(vW.x*4.8+vW.y*4.3-uTime*4.1)*0.22;
+    N=normalize(vec3((w1+w2+w3+w4)*0.042, (cos(vW.y*1.1+uTime*1.9)+w2-w4)*0.042, 1.0));
+    float fres=pow(1.0-max(dot(N,V),0.0), 3.2);
+    vec3 deepW=vec3(0.03,0.28,0.48), shalW=vec3(0.08,0.62,0.76);
+    vec3 baseW=mix(shalW, deepW, smoothstep(4.0, 32.0, rC));
+    float foam=smoothstep(0.72, 0.98, sin(dF*2.6-uTime*5.0))*smoothstep(22.0, 2.0, dF)*0.42;
+    vec3 skyRefl=mix(uSkyHor, uSkyTop, 0.58);
+    alb=mix(baseW, skyRefl, clamp(0.20+fres*0.68, 0.0, 0.85)) + vec3(foam);
+    metal=0.45; rough=0.05; reflMix=0.72;
     if(uNight>0.5){
-      float gJet=smoothstep(28.0, 2.0, length(vW.xy-vec2(0.0,316.0)));
-      vec3 ledC=mix(vec3(0.10,0.78,1.0), vec3(1.0,0.45,0.80), 0.5+0.5*sin(vW.x*0.18+uTime*1.5));
-      alb=mix(alb, ledC, gJet*0.42);
-      emis=gJet*0.85;
+      float gJet=smoothstep(30.0, 2.0, dF);
+      vec3 ledC=mix(vec3(0.08,0.82,1.0), vec3(1.0,0.38,0.78), 0.5+0.5*sin(vW.x*0.22+uTime*1.8));
+      alb=mix(alb, ledC, gJet*0.48);
+      emis=gJet*0.95;
     }
   } else if(mid==16.0){
-    // Sparkling fountain water jets with animated shimmer & night LED glow
-    float shM=0.78+0.22*sin(vW.z*4.5-uTime*9.0+vW.x*0.8);
-    alb=mix(vec3(0.84,0.96,1.0), vec3(0.28,0.88,1.0), uNight*0.45)*shM;
-    emis=mix(0.32, 2.1, uNight)*shM; rough=0.15;
+    // Sparkling high-definition fountain water plumes with shimmering droplets & night LED spectrum
+    float shM=0.76+0.24*sin(vW.z*5.2-uTime*10.5+vW.x*0.9);
+    vec3 dayMist=vec3(0.90,0.97,1.0);
+    vec3 nightMist=mix(vec3(0.18,0.88,1.0), vec3(1.0,0.52,0.88), 0.5+0.5*sin(vW.x*0.18+uTime*1.4));
+    alb=mix(dayMist, nightMist, uNight*0.65)*shM;
+    emis=mix(0.38, 2.4, uNight)*shM; rough=0.12;
   }
 
+  // Physically-Based Architectural Daylight + Sky Bounce + Crisp Sun Specular
   float ndl=max(dot(N,L),0.0);
   float sh=(ndl>0.0)?calcSh(vLP,N,L):0.0;
   float hemi=0.5+0.5*N.z;
-  vec3 amb=mix(uSkyHor*0.44, uSkyTop*0.70, hemi);
-  vec3 sunL=uSunCol*mix(2.15, 0.26, uNight);
+  vec3 bounceCol=mix(vec3(0.32,0.30,0.26), vec3(0.06,0.08,0.12), uNight);
+  vec3 amb=mix(bounceCol*0.58, mix(uSkyHor*0.56, uSkyTop*0.84, hemi), clamp(hemi*0.85+0.15,0.0,1.0))*ao;
+  vec3 sunL=uSunCol*mix(2.35, 0.24, uNight);
   vec3 col=alb*(amb + sunL*ndl*sh/3.14159);
+
+  // Crisp GGX-inspired specular + Fresnel environment sky reflection on glass, metal & water
   vec3 H=normalize(L+V);
-  float spec=pow(max(dot(N,H),0.0), mix(18.0,72.0,1.0-rough))*(0.06+metal*0.45)*sh;
+  float shin=mix(14.0, 260.0, pow(1.0-rough, 1.8));
+  float spec=pow(max(dot(N,H),0.0), shin)*(0.06+metal*0.55+(1.0-rough)*0.22)*sh;
   col+=uSunCol*spec;
+  if(reflMix>0.01){
+    vec3 R=reflect(-V, N);
+    float rh=clamp(R.z, 0.0, 1.0);
+    vec3 envR=mix(uSkyHor, uSkyTop, pow(rh, 0.5));
+    float fr=pow(1.0-max(dot(N,V),0.0), 4.0);
+    col=mix(col, envR, clamp(reflMix*(0.18+0.72*fr), 0.0, 0.72));
+  }
 
   if(uNight>0.5){
-    // Warm avenue streetlamp, gate plaza & Hồ Bán Nguyệt night glow pools
+    // Warm avenue streetlamp, gate plaza & Hồ Bán Nguyệt luminous night pools
     float dGate=length((vW.xy-vec2(0.0,-112.0))*vec2(0.018,0.025));
     float dMid=length((vW.xy-vec2(0.0,0.0))*vec2(0.014,0.011));
-    float dLake=length((vW.xy-vec2(0.0,325.0))*vec2(0.016,0.020));
-    col += alb*vec3(1.0,0.92,0.74)*smoothstep(1.3,0.1,dGate)*0.65;
+    float dLake=length((vW.xy-vec2(0.0,322.0))*vec2(0.015,0.018));
+    col += alb*vec3(1.0,0.92,0.74)*smoothstep(1.3,0.1,dGate)*0.68;
     col += alb*vec3(0.95,0.92,0.82)*smoothstep(1.25,0.1,dMid)*0.55;
-    col += alb*vec3(0.36,0.82,1.0)*smoothstep(1.25,0.1,dLake)*0.65;
+    col += alb*vec3(0.32,0.84,1.0)*smoothstep(1.25,0.1,dLake)*0.72;
   }
   col += alb*emis;
+
+  // Crisp atmospheric aerial perspective (starts far back so foreground stays razor-sharp!)
   float dist=length(uCamPos-vW);
-  col=mix(col, uSkyHor*0.86, clamp((dist-340.0)/480.0,0.0,0.52));
-  oCol=vec4(pow(aces(col*uExp),vec3(1.0/2.2)),1.0);
+  col=mix(col, uSkyHor*0.90, clamp((dist-460.0)/680.0,0.0,0.42));
+
+  // Filmic ACES + subtle architectural clarity & vibrance boost
+  vec3 mapped=aces(col*uExp);
+  mapped=pow(mapped, vec3(1.0/2.2));
+  float luma=dot(mapped, vec3(0.299,0.587,0.114));
+  mapped=mix(vec3(luma), mapped, 1.12);
+  mapped=clamp((mapped-0.5)*1.04+0.5, 0.0, 1.0);
+  oCol=vec4(mapped, 1.0);
 }`);
 const MU={
   vp:gl.getUniformLocation(mainProg,"uVP"),lightVP:gl.getUniformLocation(mainProg,"uLightVP"),
@@ -456,7 +601,7 @@ const MU={
   sunDir:gl.getUniformLocation(mainProg,"uSunDir"),sunCol:gl.getUniformLocation(mainProg,"uSunCol"),
   skyTop:gl.getUniformLocation(mainProg,"uSkyTop"),skyHor:gl.getUniformLocation(mainProg,"uSkyHor"),
   night:gl.getUniformLocation(mainProg,"uNight"),exp:gl.getUniformLocation(mainProg,"uExp"),
-  time:gl.getUniformLocation(mainProg,"uTime")
+  time:gl.getUniformLocation(mainProg,"uTime"),shInv:gl.getUniformLocation(mainProg,"uShInv")
 };
 
 const vao=gl.createVertexArray(), vbo=gl.createBuffer(), skyVao=gl.createVertexArray();
@@ -568,45 +713,55 @@ function buildScene(){
     if(!isVan) pushBox(cx,cy,0.85, rotY90?1.55:2.2, rotY90?2.2:1.55, 0.56, [0.15,0.20,0.28], 6);
   };
 
-  // Authentic KTX Khu B High-Rise Dormitory Tower Builder
+  // Authentic Ultra-HD KTX Khu B High-Rise Dormitory Tower Builder (3D Architectural Relief!)
   const addDormTower=(cx, cy, w, d, floors, bodyCol, baseCol, roofCol, opts={})=>{
     const hBase=6.8, hBody=(floors-2)*3.15, hTot=hBase+hBody;
-    // 2-story dark commercial/service podium base
-    pushBox(cx, cy, 0.16, w+0.6, d+0.6, hBase, baseCol, 13);
-    // Main residential tower body with procedural multi-floor window grid
+    // 2-story dark commercial/service podium base + crisp projecting canopy cornice
+    pushBox(cx, cy, 0.16, w+0.7, d+0.7, hBase, baseCol, 13);
+    pushBox(cx, cy, 0.16+hBase-0.45, w+1.4, d+1.4, 0.55, [0.88,0.90,0.92], 0);
+    // Main residential tower body with analytical PBR multi-floor balcony/glass shader
     pushBox(cx, cy, 0.16+hBase, w, d, hBody, bodyCol, 14);
-    // Parapet crown trim band + flat roof
+    // Crisp 3D projecting corner architectural fins & mid-height accent ledge
+    const finC = opts.paraCol || [0.90,0.92,0.94];
+    for(const sx of [-1,1]) for(const sy of [-1,1]){
+      pushBox(cx+sx*(w/2+0.12), cy+sy*(d/2+0.12), 0.16+hBase, 0.95, 0.95, hBody+1.35, finC, 0);
+    }
+    pushBox(cx, cy, 0.16+hBase+hBody*0.5, w+0.45, d+0.45, 0.42, finC, 0);
+    // Parapet crown trim band + recessed roof slab + rooftop mechanical penthouses & solar arrays
     const paraCol = opts.paraCol || baseCol;
-    pushBox(cx, cy, 0.16+hTot, w+0.5, d+0.5, 1.35, paraCol, 0);
-    pushBox(cx, cy, 0.16+hTot+1.25, w-1.2, d-1.2, 0.25, roofCol, 0);
-    // Rooftop utility penthouse + solar water heaters
+    pushBox(cx, cy, 0.16+hTot, w+0.65, d+0.65, 1.45, paraCol, 0);
+    pushBox(cx, cy, 0.16+hTot+1.35, w+0.85, d+0.85, 0.28, [0.94,0.95,0.97], 0);
+    pushBox(cx, cy, 0.16+hTot+1.15, w-1.4, d-1.4, 0.25, roofCol, 0);
     const pentCol = opts.pentCol || [0.84,0.44,0.28];
-    pushBox(cx, cy, 0.16+hTot+1.4, w*0.36, d*0.34, 2.4, pentCol, 0);
-    pushBox(cx+w*0.24, cy-d*0.22, 0.16+hTot+1.5, 2.4, 2.4, 1.4, [0.86,0.89,0.92], 6);
-    pushBox(cx-w*0.24, cy+d*0.22, 0.16+hTot+1.5, 2.6, 1.8, 1.1, [0.22,0.34,0.52], 6);
-    // Optional projecting yellow stairwell/elevator core (BA3-5, B03, B05) or vertical accent strip (B04, D02)
+    pushBox(cx, cy, 0.16+hTot+1.4, w*0.36, d*0.34, 2.7, pentCol, 0);
+    pushBox(cx, cy, 0.16+hTot+4.1, w*0.39, d*0.37, 0.35, [0.90,0.92,0.94], 0);
+    pushBox(cx+w*0.24, cy-d*0.22, 0.16+hTot+1.4, 2.6, 2.6, 1.5, [0.86,0.89,0.92], 6);
+    pushBox(cx-w*0.24, cy+d*0.22, 0.16+hTot+1.4, 3.2, 2.0, 1.1, [0.16,0.32,0.56], 6);
+    pushBox(cx-w*0.24, cy-d*0.22, 0.16+hTot+1.4, 3.2, 2.0, 1.1, [0.16,0.32,0.56], 6);
+    // Optional projecting yellow stairwell/elevator core (A3-5, B3, B5) or vertical accent strip (B4, D2)
     if(opts.yellowCore){
       const side = opts.yellowCore; // 'E' (+X) or 'W' (-X) or 'S' (-Y)
       const yCol = [0.94, 0.86, 0.14], tCol = [0.88, 0.48, 0.22];
       if(side==='E'||side==='W'){
-        const sx = cx + (side==='E' ? w/2+0.6 : -w/2-0.6);
-        pushBox(sx, cy, 0.16+hBase, 2.4, d*0.26, hBody+1.2, yCol, 14);
-        pushBox(sx, cy, 0.16+hTot+1.2, 2.8, d*0.28, 0.8, tCol, 0);
+        const sx = cx + (side==='E' ? w/2+0.7 : -w/2-0.7);
+        pushBox(sx, cy, 0.16+hBase, 2.5, d*0.26, hBody+1.4, yCol, 14);
+        pushBox(sx, cy, 0.16+hTot+1.4, 3.0, d*0.28, 0.9, tCol, 0);
       } else {
-        const sy = cy - d/2 - 0.5;
-        pushBox(cx, sy, 0.16+hBase, w*0.24, 1.8, hBody+0.8, yCol, 14);
+        const sy = cy - d/2 - 0.6;
+        pushBox(cx, sy, 0.16+hBase, w*0.24, 1.9, hBody+1.0, yCol, 14);
+        pushBox(cx, sy, 0.16+hTot+1.0, w*0.26, 2.2, 0.65, tCol, 0);
       }
     }
   };
 
-  // ==================== 1. CAMPUS GROUND, EXTERIOR 4-LANE BOULEVARD & DUAL-AVENUE SPINE (EXACT 1:1 SURVEY) ====================
+  // ==================== 1. CAMPUS GROUND, EXTERIOR 4-LANE BOULEVARD, STREETLAMPS & DUAL-AVENUE SPINE ====================
   if(CAT_VIS.roads){
-    pushBox(0, 120, -0.45, 720, 740, 0.28, [0.25,0.44,0.19], 7);
+    pushBox(0, 120, -0.45, 920, 960, 0.28, [0.24,0.43,0.18], 7);
     // Main campus road grid slab
     pushBox(0, 110, -0.17, 460, 620, 0.17, [0.33,0.35,0.38], 4);
     // Exterior 4-lane boulevard (South of Cổng chính cy=-119.8 -> boulevard at Y=-148..-126)
-    pushBox(0, -138, -0.14, 560, 24, 0.15, [0.30,0.32,0.35], 4);
-    pushBox(0, -138, 0.015, 540, 0.55, 0.02, [0.94,0.82,0.20], 8);
+    pushBox(0, -138, -0.14, 660, 24, 0.15, [0.30,0.32,0.35], 4);
+    pushBox(0, -138, 0.015, 640, 0.55, 0.02, [0.94,0.82,0.20], 8);
     // Zebra crosswalks on exterior boulevard & inner avenues
     for(let k=-3;k<=3;k++){
       pushBox(-62+k*1.3, -138, 0.018, 0.55, 19.0, 0.015, [0.95,0.96,0.98], 8);
@@ -615,24 +770,51 @@ function buildScene(){
       pushBox( 55+k*1.2, -72,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
       pushBox(-56+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
       pushBox( 55+k*1.2,  87,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox(-56+k*1.2, 292,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
+      pushBox( 55+k*1.2, 292,  0.018, 0.50, 4.2,  0.015, [0.95,0.96,0.98], 8);
     }
-    // Yellow dashed centerlines along Left (-58) & Right (+55) main avenues + cross-streets (-70, +87)
-    for(let ry=-110;ry<=285;ry+=10.0){
+    // Yellow dashed centerlines along Left (-58) & Right (+55) main avenues + cross-streets
+    for(let ry=-110;ry<=292;ry+=10.0){
       pushBox(-58, ry, 0.016, 0.24, 4.5, 0.015, [0.95,0.84,0.22], 8);
       pushBox( 55, ry, 0.016, 0.24, 4.5, 0.015, [0.95,0.84,0.22], 8);
     }
     for(let rx=-42;rx<=42;rx+=8.5){
       pushBox(rx, -71, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
       pushBox(rx,  87, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
+      pushBox(rx, 292, 0.016, 4.2, 0.24, 0.015, [0.95,0.84,0.22], 8);
     }
-    // Exterior brick sidewalk
-    pushBox(0, -124.5, 0.0, 500, 6.0, 0.16, [0.76,0.74,0.70], 3);
+    // Exterior brick sidewalk + crisp granite curb
+    pushBox(0, -124.5, 0.0, 520, 6.0, 0.16, [0.76,0.74,0.70], 3);
     // Exact surveyed courtyard podium blocks for BA, BB, BC, BD, BE
     pushBox(-137.8, -19.7, 0.0, 130.6, 190.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BA block
     pushBox( 133.0, -19.7, 0.0, 144.9, 190.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BB block
     pushBox(-137.8, 190.4, 0.0, 130.6, 183.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BC block
     pushBox( 133.0, 190.4, 0.0, 144.9, 183.4, 0.16, [0.74,0.76,0.78], 3); // Cluster BD block
     pushBox(   0.0, 365.0, 0.0, 360.0, 150.0, 0.16, [0.74,0.76,0.78], 3); // Cluster BE/E1/G1/F1/F2 block
+
+    // Crisp Avenue LED Streetlight Poles lining both main boulevards & exterior street
+    const addLamp=(lx,ly,dirX)=>{
+      pushTaper(lx,ly,0.16,0.11, lx,ly,8.6,0.06, [0.76,0.80,0.84], 6, 6);
+      pushBox(lx+dirX*0.9, ly, 8.45, 1.9, 0.14, 0.12, [0.78,0.82,0.86], 6);
+      pushBox(lx+dirX*1.65, ly, 8.32, 0.75, 0.32, 0.14, [1.0,0.96,0.84], 8);
+    };
+    for(let ly=-96;ly<=278;ly+=34){
+      addLamp(-45.5, ly, -1); addLamp(45.5, ly, 1);
+    }
+    for(let lx=-160;lx<=160;lx+=40){
+      if(Math.abs(lx)>28) addLamp(lx, -125.5, 0);
+    }
+
+    // Subtle surrounding Thủ Đức / Dĩ An urban context blocks outside KTX Khu B perimeter
+    const ctxBlocks=[
+      [255,-60,26,38,14],[265,25,22,44,18],[258,135,28,36,12],[270,220,24,42,16],[252,315,26,30,10],
+      [-248,-55,24,36,12],[-256,35,26,40,15],[-246,140,22,38,14],[-260,235,28,44,18],[-242,320,24,32,12],
+      [-145,515,44,24,18],[-55,525,38,26,22],[45,522,42,24,20],[145,515,38,26,16]
+    ];
+    for(const [bx,by,bw,bd,bh] of ctxBlocks){
+      pushBox(bx, by, -0.15, bw, bd, bh, [0.72,0.74,0.77], 14);
+      pushBox(bx, by, -0.15+bh, bw+0.4, bd+0.4, 0.6, [0.58,0.62,0.66], 0);
+    }
 
     // Vehicles matching flycam
     pushCar(-54, -132, false, [0.88,0.16,0.14], true);
@@ -958,12 +1140,14 @@ function buildScene(){
       if(Math.abs(x)>42) tPts.push([x, -114, 0.16]);
       tPts.push([x, -154, 0.0]);
     }
-    const leafCols=[[0.14,0.44,0.14],[0.19,0.52,0.18],[0.26,0.58,0.20],[0.32,0.64,0.22]];
+    const leafCols=[[0.13,0.43,0.13],[0.18,0.52,0.17],[0.25,0.59,0.19],[0.31,0.65,0.22]];
     tPts.forEach(([tx,ty,tz], idx)=>{
-      const sc=0.98+((idx*37)%100)/210, th=2.8*sc;
-      pushTaper(tx,ty,tz, 0.24*sc, tx,ty,tz+th, 0.14*sc, [0.38,0.28,0.19], 0, 5);
-      pushEllip(tx,ty,tz+th+1.6*sc, 2.8*sc,2.7*sc,1.75*sc, leafCols[idx%4], 7, 4, 6);
-      pushEllip(tx+0.9*sc,ty-0.7*sc,tz+th+2.4*sc, 1.9*sc,1.9*sc,1.35*sc, leafCols[(idx+2)%4], 7, 3, 6);
+      const sc=0.98+((idx*37)%100)/210, th=3.1*sc;
+      pushTaper(tx,ty,tz, 0.28*sc, tx,ty,tz+th, 0.14*sc, [0.36,0.25,0.16], 0, 6);
+      pushEllip(tx,ty,tz+th+1.5*sc, 2.8*sc,2.7*sc,1.7*sc, leafCols[idx%4], 7, 5, 8);
+      pushEllip(tx+1.2*sc,ty-0.8*sc,tz+th+2.2*sc, 2.0*sc,1.9*sc,1.4*sc, leafCols[(idx+1)%4], 7, 4, 7);
+      pushEllip(tx-1.1*sc,ty+0.9*sc,tz+th+2.0*sc, 1.9*sc,2.0*sc,1.35*sc, leafCols[(idx+2)%4], 7, 4, 7);
+      pushEllip(tx+0.2*sc,ty+0.3*sc,tz+th+2.9*sc, 1.7*sc,1.7*sc,1.25*sc, leafCols[(idx+3)%4], 7, 4, 7);
     });
   }
 
@@ -980,14 +1164,14 @@ function buildScene(){
 
 /* ==================== 4. LIGHTING PRESETS, CAMERA, 3D HOTSPOT LABELS & RENDER LOOP ==================== */
 const PRESETS={
-  morning: { vi:"Sáng trong (09:30)",  az:132, el:54, sun:[1.0,0.97,0.90], top:[0.22,0.52,0.90], hor:[0.76,0.87,0.98], night:0, exp:0.98 },
-  golden:  { vi:"Hoàng hôn D5 (17:15)",az:38,  el:20, sun:[1.0,0.74,0.44], top:[0.22,0.40,0.72], hor:[0.96,0.68,0.45], night:0, exp:1.08 },
-  night:   { vi:"Ban đêm LED (20:00)", az:210, el:28, sun:[0.30,0.42,0.70],top:[0.03,0.06,0.14], hor:[0.09,0.14,0.24], night:1, exp:1.22 }
+  morning: { vi:"Sáng trong (09:30)",  az:132, el:54, sun:[1.0,0.97,0.90], top:[0.20,0.50,0.92], hor:[0.76,0.88,0.99], night:0, exp:1.02 },
+  golden:  { vi:"Hoàng hôn D5 (17:15)",az:38,  el:20, sun:[1.0,0.74,0.44], top:[0.22,0.40,0.74], hor:[0.96,0.68,0.45], night:0, exp:1.10 },
+  night:   { vi:"Ban đêm LED (20:00)", az:210, el:28, sun:[0.30,0.42,0.70],top:[0.03,0.06,0.14], hor:[0.09,0.14,0.24], night:1, exp:1.24 }
 };
 const ST={
   mode:"existing", // "existing" | "proposed"
   yaw:-1.5708, pitch:0.42, dist:275, tx:0, ty:55, tz:12,
-  preset:"morning", sunAz:132, sunEl:54, exp:0.98,
+  preset:"morning", sunAz:132, sunEl:54, exp:1.02,
   cutX:1, cutY:1, showLabels:true, relax:false, activeDrawer:null
 };
 
@@ -1043,10 +1227,10 @@ const LABELS=[
   {p:[  0,386,62],     t:"Cụm BE (16T Đa sắc)"}
 ];
 
-function drawHUD(vp){
+function drawHUD(vp, scaleOverride=null){
   hud.clearRect(0,0,hudCanvas.width,hudCanvas.height);
   if(!ST.showLabels) return;
-  const dpr=Math.min(devicePixelRatio||1,2);
+  const dpr=scaleOverride || Math.min(devicePixelRatio||1, 3.0);
   hud.save();
   hud.font=`700 ${11.5*dpr}px -apple-system,Segoe UI,Arial,sans-serif`;
   hud.textAlign="center"; hud.textBaseline="middle";
@@ -1054,28 +1238,26 @@ function drawHUD(vp){
     const pt=project(vp,lb.p);
     if(!pt || pt[0]<40 || pt[0]>hudCanvas.width-40 || pt[1]<50 || pt[1]>hudCanvas.height-70) continue;
     const tw=hud.measureText(lb.t).width+16*dpr, th=22*dpr;
-    hud.fillStyle="rgba(15,23,42,0.82)";
+    hud.fillStyle="rgba(15,23,42,0.84)";
     hud.beginPath(); hud.roundRect(pt[0]-tw/2, pt[1]-th/2, tw, th, 6*dpr); hud.fill();
-    hud.strokeStyle="rgba(56,189,248,0.55)"; hud.lineWidth=1.1*dpr; hud.stroke();
+    hud.strokeStyle="rgba(56,189,248,0.62)"; hud.lineWidth=1.15*dpr; hud.stroke();
     hud.fillStyle="#f8fafc"; hud.fillText(lb.t, pt[0], pt[1]+0.5*dpr);
   }
   hud.restore();
 }
 
-function resize(){const dpr=Math.min(devicePixelRatio||1,2);glCanvas.width=hudCanvas.width=Math.floor(innerWidth*dpr);glCanvas.height=hudCanvas.height=Math.floor(innerHeight*dpr);}
+function resize(){const dpr=Math.min(devicePixelRatio||1, 3.0);glCanvas.width=hudCanvas.width=Math.floor(innerWidth*dpr);glCanvas.height=hudCanvas.height=Math.floor(innerHeight*dpr);}
 addEventListener("resize",resize); resize();
 
 let lastT=performance.now();
-function draw(now){
-  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
-  if(ST.relax) ST.yaw+=dt*0.12;
-
+function renderFrame(now, hudScale=null){
   const pr=PRESETS[ST.preset];
   const az=ST.sunAz*Math.PI/180, el=ST.sunEl*Math.PI/180;
   const sunDir=[Math.cos(el)*Math.cos(az), Math.cos(el)*Math.sin(az), Math.sin(el)];
   const cutMax=[ST.cutX>=0.999?999:-220+ST.cutX*440, ST.cutY>=0.999?999:-165+ST.cutY*640, 999];
+  const tSec=now*0.001;
 
-  // Shadow pass (2K Depth covering full surveyed KTX Khu B including Hồ Bán Nguyệt & BE/F1-F2)
+  // 4K Shadow pass (covering full surveyed KTX Khu B including Hồ Bán Nguyệt & BE/F1-F2)
   const lVP=mat4Mul(mat4Ortho(-280,280,-340,340,10,920), mat4LookAt([sunDir[0]*360,145+sunDir[1]*360,sunDir[2]*360],[0,145,0],[0,0,1]));
   gl.bindFramebuffer(gl.FRAMEBUFFER,shFBO); gl.viewport(0,0,SH_SIZE,SH_SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
   gl.useProgram(shProg); gl.uniformMatrix4fv(SHU.lightVP,false,lVP); gl.uniform3fv(SHU.cutMax,cutMax);
@@ -1085,11 +1267,12 @@ function draw(now){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,glCanvas.width,glCanvas.height); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const cp=Math.cos(ST.pitch),sp=Math.sin(ST.pitch),cy=Math.cos(ST.yaw),sy=Math.sin(ST.yaw);
   const eye=[ST.tx+ST.dist*cp*cy, ST.ty+ST.dist*cp*sy, ST.tz+ST.dist*sp];
-  const vp=mat4Mul(mat4Persp(Math.PI/4.0, glCanvas.width/Math.max(1,glCanvas.height), 1.0, 1800), mat4LookAt(eye,[ST.tx,ST.ty,ST.tz],[0,0,1]));
+  const vp=mat4Mul(mat4Persp(Math.PI/4.0, glCanvas.width/Math.max(1,glCanvas.height), 1.0, 2200), mat4LookAt(eye,[ST.tx,ST.ty,ST.tz],[0,0,1]));
 
   gl.depthMask(false); gl.useProgram(skyProg);
   gl.uniformMatrix4fv(SU.invVP,false,mat4Inv(vp)); gl.uniform3fv(SU.camPos,eye); gl.uniform3fv(SU.sunDir,sunDir);
   gl.uniform3fv(SU.skyTop,pr.top); gl.uniform3fv(SU.skyHor,pr.hor); gl.uniform3fv(SU.sunCol,pr.sun); gl.uniform1f(SU.exp,ST.exp);
+  gl.uniform1f(SU.time,tSec); gl.uniform1f(SU.night,pr.night);
   gl.bindVertexArray(skyVao); gl.drawArrays(gl.TRIANGLES,0,3); gl.depthMask(true);
 
   gl.useProgram(mainProg);
@@ -1098,10 +1281,15 @@ function draw(now){
   gl.uniformMatrix4fv(MU.vp,false,vp); gl.uniformMatrix4fv(MU.lightVP,false,lVP); gl.uniform3fv(MU.cutMax,cutMax);
   gl.uniform3fv(MU.camPos,eye); gl.uniform3fv(MU.sunDir,sunDir); gl.uniform3fv(MU.sunCol,pr.sun);
   gl.uniform3fv(MU.skyTop,pr.top); gl.uniform3fv(MU.skyHor,pr.hor); gl.uniform1f(MU.night,pr.night); gl.uniform1f(MU.exp,ST.exp);
-  gl.uniform1f(MU.time, now*0.001);
+  gl.uniform1f(MU.time,tSec); gl.uniform1f(MU.shInv, 1.0/SH_SIZE);
   gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES,0,triCount);
 
-  drawHUD(vp);
+  drawHUD(vp, hudScale);
+}
+function draw(now){
+  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  if(ST.relax) ST.yaw+=dt*0.12;
+  renderFrame(now);
   requestAnimationFrame(draw);
 }
 
@@ -1246,11 +1434,17 @@ function renderDrawer(){
 }
 
 document.getElementById("btnSnap").onclick=()=>{
-  const out=document.createElement("canvas"); out.width=glCanvas.width; out.height=glCanvas.height;
+  const maxW=Math.min(3840, gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]||3840);
+  const asp=innerWidth/Math.max(1,innerHeight);
+  const w=maxW, h=Math.round(w/asp);
+  glCanvas.width=hudCanvas.width=w; glCanvas.height=hudCanvas.height=h;
+  renderFrame(performance.now(), w/Math.max(1,innerWidth));
+  const out=document.createElement("canvas"); out.width=w; out.height=h;
   const ctx=out.getContext("2d"); ctx.drawImage(glCanvas,0,0); ctx.drawImage(hudCanvas,0,0);
   const a=document.createElement("a"); a.href=out.toDataURL("image/png");
-  a.download=`KTX_KhuB_CongChinh_${ST.mode}.png`; a.click();
-  toast("Đã chụp ảnh Render PNG sắc nét!");
+  a.download=`KTX_KhuB_CongChinh_4K_${ST.mode}.png`; a.click();
+  resize();
+  toast(`Đã xuất ảnh Render Ultra-HD 4K (${w}×${h}) sắc nét!`);
 };
 document.getElementById("btnInfo").onclick=openInfo;
 document.getElementById("btnShowAll").onclick=()=>{CATS.forEach(c=>CAT_VIS[c.id]=true);buildScene();renderTree();};
